@@ -1,0 +1,26 @@
+## Visual Studio / .NET
+.vs/
+bin/
+obj/
+packages/
+*.user
+*.suo
+*.csproj.user
+*.userprefs
+*.DotSettings.user
+_ReSharper*/
+TestResults/
+*.log
+
+## Node (only used for @types/jquery IntelliSense)
+node_modules/
+
+## Database exports (contain real test accounts and orders - keep them out of git)
+*.bacpac
+*.bak
+*.mdf
+*.ldf
+
+## OS
+Thumbs.db
+.DS_Store
