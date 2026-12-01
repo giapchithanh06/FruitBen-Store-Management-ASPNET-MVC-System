@@ -25,7 +25,7 @@
         <a class="fb-chip @(string.IsNullOrEmpty(Model.TrangThai) ? "active" : "")" href="@Url.Action("Index", new { tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId })">Tất cả <span class="fb-chip-count">@tong</span></a>
         @foreach (var tt in TrangThaiDonHang.TatCa)
         {
-            <a class="fb-chip @(tt == Model.TrangThai ? "active" : "")" href="@Url.Action("Index", new { trangThai = tt, tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId })">@tt <span class="fb-chip-count">@(Model.DemTheoTrangThai.ContainsKey(tt) ? Model.DemTheoTrangThai[tt] : 0)</span></a>
+            <a class="fb-chip @(tt == Model.TrangThai ? "active" : "")" href="@Url.Action("Index", new { trangThai = tt, tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId, tuNgay = Model.TuNgay.HasValue ? Model.TuNgay.Value.ToString("yyyy-MM-dd") : null, denNgay = Model.DenNgay.HasValue ? Model.DenNgay.Value.ToString("yyyy-MM-dd") : null })">@tt <span class="fb-chip-count">@(Model.DemTheoTrangThai.ContainsKey(tt) ? Model.DemTheoTrangThai[tt] : 0)</span></a>
         }
     </div>
 
@@ -36,7 +36,10 @@
             <input type="hidden" name="taiKhoanId" value="@Model.TaiKhoanId" />
         }
         <input type="search" class="fb-control" name="tuKhoa" value="@Model.TuKhoa" placeholder="Mã đơn (FB00012), tên hoặc số điện thoại..." aria-label="Tìm đơn hàng" />
+        <input type="date" class="fb-control" name="tuNgay" value="@(Model.TuNgay.HasValue ? Model.TuNgay.Value.ToString("yyyy-MM-dd") : "")" title="Từ ngày" aria-label="Từ ngày" style="max-width: 170px;" />
+        <input type="date" class="fb-control" name="denNgay" value="@(Model.DenNgay.HasValue ? Model.DenNgay.Value.ToString("yyyy-MM-dd") : "")" title="Đến ngày" aria-label="Đến ngày" style="max-width: 170px;" />
         <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-search"></i> Tìm</button>
+        <a class="fb-btn fb-btn-outline" href="@Url.Action("XuatCsv", new { trangThai = Model.TrangThai, tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId, tuNgay = Model.TuNgay.HasValue ? Model.TuNgay.Value.ToString("yyyy-MM-dd") : null, denNgay = Model.DenNgay.HasValue ? Model.DenNgay.Value.ToString("yyyy-MM-dd") : null })"><i class="fas fa-file-excel"></i> Xuất Excel</a>
     </form>
 
     @if (!Model.DanhSach.Any())
@@ -72,6 +75,10 @@
                                 else if (dh.TrangThai != TrangThaiDonHang.DaHuy)
                                 {
                                     <span class="fb-pill warn">Chưa trả</span>
+                                }
+                                @if (!string.IsNullOrEmpty(dh.GhiChuHeThong) && dh.TrangThai != TrangThaiDonHang.DaHuy)
+                                {
+                                    <br /><span class="fb-pill bad" title="@dh.GhiChuHeThong"><i class="fas fa-exclamation-triangle"></i> Cần xử lý</span>
                                 }
                             </td>
                             <td>@Html.Partial("_TrangThaiDon", dh.TrangThai)</td>
@@ -111,7 +118,7 @@
                         }
                         else
                         {
-                            <a href="@Url.Action("Index", new { trangThai = Model.TrangThai, tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId, trang = i })">@i</a>
+                            <a href="@Url.Action("Index", new { trangThai = Model.TrangThai, tuKhoa = Model.TuKhoa, taiKhoanId = Model.TaiKhoanId, tuNgay = Model.TuNgay.HasValue ? Model.TuNgay.Value.ToString("yyyy-MM-dd") : null, denNgay = Model.DenNgay.HasValue ? Model.DenNgay.Value.ToString("yyyy-MM-dd") : null, trang = i })">@i</a>
                         }
                     </li>
                 }

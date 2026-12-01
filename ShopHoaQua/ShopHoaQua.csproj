@@ -58,6 +58,7 @@
     <Reference Include="System.Web.Services" />
     <Reference Include="System.EnterpriseServices" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Caching" />
   </ItemGroup>
   <ItemGroup>
     <!-- Gói NuGet dùng PackageReference (VS2019 tự động restore khi mở project) -->
@@ -378,5 +379,43 @@
     <Content Include="Views\TinTucAdmin\Them.cshtml" />
     <Content Include="Views\TinTucAdmin\Xoa.cshtml" />
     <Content Include="Views\TinTucAdmin\_FormTinTuc.cshtml" />
+  </ItemGroup>
+  <!-- ===== Tính năng mới: thanh toán QR SePay, đăng nhập Google, chatbox AI, tài khoản, đánh giá, yêu thích, lịch sử kho... ===== -->
+  <ItemGroup>
+    <Compile Include="Models\TinhNangMoi.cs" />
+    <Compile Include="Data\CapNhatCSDL.cs" />
+    <Compile Include="Helpers\CauHinh.cs" />
+    <Compile Include="Helpers\CsvHelper.cs" />
+    <Compile Include="Helpers\GioHangHelper.cs" />
+    <Compile Include="Helpers\GioiHanDangNhap.cs" />
+    <Compile Include="Helpers\GoogleAuthHelper.cs" />
+    <Compile Include="Helpers\UrlHelperExtensions.cs" />
+    <Compile Include="Services\EmailService.cs" />
+    <Compile Include="Services\GeminiService.cs" />
+    <Compile Include="Services\SePayService.cs" />
+    <Compile Include="Controllers\ChatBotController.cs" />
+    <Compile Include="Controllers\DanhGiaAdminController.cs" />
+    <Compile Include="Controllers\GiaoDichAdminController.cs" />
+    <Compile Include="Controllers\LienHeAdminController.cs" />
+    <Compile Include="Controllers\Api\SePayWebhookController.cs" />
+    <!-- File bí mật: chỉ có trên máy của bạn (không đẩy lên GitHub), thiếu file thì web vẫn build/chạy -->
+    <Content Include="Secrets.config" Condition="Exists('Secrets.config')" />
+    <None Include="Secrets.config.example" />
+    <Content Include="assets\css\tinhnang.css" />
+    <Content Include="assets\js\tinhnang.js" />
+    <Content Include="assets\js\chatbox.js" />
+    <Content Include="Views\Shared\_ChatBox.cshtml" />
+    <Content Include="Views\TaiKhoan\_MenuTaiKhoan.cshtml" />
+    <Content Include="Views\TaiKhoan\ThongTin.cshtml" />
+    <Content Include="Views\TaiKhoan\DoiMatKhau.cshtml" />
+    <Content Include="Views\TaiKhoan\QuenMatKhau.cshtml" />
+    <Content Include="Views\TaiKhoan\DatLaiMatKhau.cshtml" />
+    <Content Include="Views\TaiKhoan\YeuThich.cshtml" />
+    <Content Include="Views\DonHang\TraCuu.cshtml" />
+    <Content Include="Views\DonHangAdmin\InPhieu.cshtml" />
+    <Content Include="Views\LienHeAdmin\Index.cshtml" />
+    <Content Include="Views\DanhGiaAdmin\Index.cshtml" />
+    <Content Include="Views\GiaoDichAdmin\Index.cshtml" />
+    <Content Include="Views\SanPhamAdmin\LichSuKho.cshtml" />
   </ItemGroup>
 </Project>

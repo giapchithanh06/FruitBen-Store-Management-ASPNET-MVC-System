@@ -79,6 +79,20 @@ namespace ShopHoaQua.Models
 
         public int? TaiKhoanId { get; set; }
 
+        /// <summary>Đã trừ tồn kho cho đơn này chưa. COD: trừ lúc đặt. QR: trừ khi nhận được tiền.</summary>
+        public bool DaTruKho { get; set; }
+
+        [Display(Name = "Thời điểm thanh toán")]
+        public DateTime? NgayThanhToan { get; set; }
+
+        /// <summary>Mã giao dịch ngân hàng (SePay) đã thanh toán đơn này.</summary>
+        [StringLength(100)]
+        public string MaGiaoDich { get; set; }
+
+        /// <summary>Ghi chú tự động của hệ thống cho admin (vd: nhận tiền nhưng thiếu hàng, cần hoàn tiền).</summary>
+        [StringLength(500)]
+        public string GhiChuHeThong { get; set; }
+
         public virtual ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
 
         [NotMapped]
@@ -90,6 +104,9 @@ namespace ShopHoaQua.Models
 
         [NotMapped]
         public string NoiDungChuyenKhoan => "FRUITBEN " + MaHienThi;
+
+        [NotMapped]
+        public bool DangChoChuyenKhoan => TrangThai == TrangThaiDonHang.ChoThanhToan && !DaThanhToan;
 
         [NotMapped]
         public string TenPhuongThucThanhToan => Models.PhuongThucThanhToan.TenHienThi(PhuongThucThanhToan);

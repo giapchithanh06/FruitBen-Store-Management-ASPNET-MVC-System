@@ -1,0 +1,39 @@
+@model List<ShopHoaQua.Models.SanPham>
+@{
+    ViewBag.TieuDeTrang = "Sản phẩm yêu thích";
+    ViewBag.Banner = "Tài khoản";
+    ViewBag.BannerTieuDe = "Sản phẩm yêu thích";
+}
+
+<div class="fb-tk">
+    @Html.Partial("_MenuTaiKhoan")
+
+    <div style="min-width: 0;">
+        @if (!Model.Any())
+        {
+            <div class="fb-card fb-empty">
+                <i class="far fa-heart"></i>
+                <h3>Chưa có sản phẩm yêu thích</h3>
+                <p>Bấm nút <i class="far fa-heart"></i> ở trang sản phẩm để lưu lại món bạn thích.</p>
+                <a class="fb-btn fb-btn-grad mt-2" href="@Url.Action("Index", "SanPham")">Khám phá trái cây</a>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-3">@Model.Count sản phẩm bạn đã lưu.</p>
+            <div class="fb-products cot-3">
+                @foreach (var sp in Model)
+                {
+                    <div class="fb-yt-the">
+                        @using (Html.BeginForm("BatTatYeuThich", "TaiKhoan", new { sanPhamId = sp.SanPhamId }, FormMethod.Post, new { @class = "fb-yt-bo" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" title="Bỏ yêu thích" aria-label="Bỏ @sp.TenSanPham khỏi yêu thích"><i class="fas fa-times"></i></button>
+                        }
+                        @Html.Partial("_TheSanPham", sp)
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

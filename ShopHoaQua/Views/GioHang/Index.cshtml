@@ -54,11 +54,11 @@ else
             @foreach (var item in Model.Items)
             {
                 <div class="fb-cart-item">
-                    <a class="fb-cart-thumb" href="@Url.Action("ChiTiet", "SanPham", new { id = item.SanPhamId })">
+                    <a class="fb-cart-thumb" href="@Url.SanPham(item.SanPhamId, item.TenSanPham)">
                         <img src="~/assets/img/products/@item.HinhAnh" alt="@item.TenSanPham" />
                     </a>
                     <div class="fb-cart-info">
-                        <h4><a href="@Url.Action("ChiTiet", "SanPham", new { id = item.SanPhamId })" style="color: inherit;">@item.TenSanPham</a></h4>
+                        <h4><a href="@Url.SanPham(item.SanPhamId, item.TenSanPham)" style="color: inherit;">@item.TenSanPham</a></h4>
                         <div class="meta">@(item.Loai ?? "Trái cây") · @item.Gia.ToString("#,##0")đ/kg
                             @if (item.GiaCu.HasValue)
                             {

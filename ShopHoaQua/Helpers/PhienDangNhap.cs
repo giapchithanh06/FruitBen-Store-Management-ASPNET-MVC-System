@@ -43,7 +43,13 @@ namespace ShopHoaQua.Helpers
             session[KEY_TAI_KHOAN_ID] = taiKhoan.TaiKhoanId;
             session[KEY_HO_TEN] = taiKhoan.HoTen;
             session[KEY_VAI_TRO] = taiKhoan.VaiTro;
+            session[KEY_ANH] = taiKhoan.AnhDaiDien;
+
+            // Lấy lại giỏ hàng đã lưu của tài khoản (gộp với giỏ đang có)
+            GioHangHelper.GopKhiDangNhap(session, taiKhoan);
         }
+
+        public const string KEY_ANH = "AnhDaiDien";
 
         // ===================== COOKIE GHI NHỚ =====================
         public static void GhiCookieGhiNho(HttpResponseBase response, TaiKhoan taiKhoan)

@@ -74,6 +74,7 @@ namespace ShopHoaQua.Controllers
                 sanPham.NgayTao = DateTime.Now;
                 db.SanPhams.Add(sanPham);
                 db.SaveChanges();
+                new Services.DonHangService(db).GhiLichSuKho(sanPham.SanPhamId, sanPham.SoLuongTon, "Nhập kho ban đầu (thêm sản phẩm)", NguoiDung, null);
                 LuuAnhPhu(sanPham, fileAnhPhu);
                 TempData["ThongBao"] = "Thêm sản phẩm thành công!";
                 return RedirectToAction("Index");
@@ -107,11 +108,16 @@ namespace ShopHoaQua.Controllers
 
             if (ModelState.IsValid)
             {
+                // Đọc tồn kho MỚI NHẤT trong CSDL (có thể vừa có khách mua trong lúc admin đang sửa)
+                // rồi cộng/trừ phần chênh lệch admin muốn, tránh ghi đè mất số lượng khách vừa mua.
+                int tonLucMoForm;
+                if (!int.TryParse(Request.Form["SoLuongTonGoc"], out tonLucMoForm)) tonLucMoForm = spTrongDb.SoLuongTon;
+                int chenhLech = sanPham.SoLuongTon - tonLucMoForm;
+
                 spTrongDb.TenSanPham = sanPham.TenSanPham;
                 spTrongDb.Loai = sanPham.Loai;
                 spTrongDb.Gia = sanPham.Gia;
                 spTrongDb.GiaCu = sanPham.GiaCu;
-                spTrongDb.SoLuongTon = sanPham.SoLuongTon;
                 spTrongDb.MoTa = sanPham.MoTa;
                 spTrongDb.ConHang = sanPham.ConHang;
                 var tenFile = LuuFileAnh(fileHinhAnh, sanPham.TenSanPham);
@@ -123,6 +129,16 @@ namespace ShopHoaQua.Controllers
                 }
 
                 db.SaveChanges();
+
+                if (chenhLech != 0)
+                {
+                    db.Database.ExecuteSqlCommand(
+                        "UPDATE SanPhams SET SoLuongTon = CASE WHEN SoLuongTon + @p0 < 0 THEN 0 ELSE SoLuongTon + @p0 END WHERE SanPhamId = @p1",
+                        chenhLech, spTrongDb.SanPhamId);
+                    new Services.DonHangService(db).GhiLichSuKho(spTrongDb.SanPhamId, chenhLech,
+                        chenhLech > 0 ? "Nhập thêm hàng" : "Điều chỉnh giảm tồn kho", NguoiDung, null);
+                }
+
                 LuuAnhPhu(spTrongDb, fileAnhPhu);
                 TempData["ThongBao"] = "Cập nhật sản phẩm thành công!";
                 return RedirectToAction("Index");
@@ -156,7 +172,19 @@ namespace ShopHoaQua.Controllers
             return RedirectToAction("Index");
         }
 
+        // GET: /SanPhamAdmin/LichSuKho?sanPhamId=5 - nhật ký nhập/xuất kho
+        public ActionResult LichSuKho(int? sanPhamId)
+        {
+            var query = db.LichSuKhos.Include(l => l.SanPham).AsQueryable();
+            if (sanPhamId.HasValue) query = query.Where(l => l.SanPhamId == sanPhamId.Value);
+
+            ViewBag.SanPham = sanPhamId.HasValue ? db.SanPhams.Find(sanPhamId.Value) : null;
+            ViewBag.TieuDeTrang = "Lịch sử kho";
+            return View(query.OrderByDescending(l => l.NgayTao).ThenByDescending(l => l.LichSuKhoId).Take(300).ToList());
+        }
+
         // ===================== HÀM HỖ TRỢ =====================
+        private string NguoiDung => Session["HoTen"] as string ?? "Quản trị viên";
         private void NapDanhSachLoai(string loaiDangChon)
         {
             var danhSach = db.SanPhams.Select(sp => sp.Loai).Distinct().ToList();

@@ -13,8 +13,18 @@
         <h1>Đơn @Model.MaHienThi</h1>
         <p>Đặt lúc @Model.NgayDat.ToString("HH:mm dd/MM/yyyy")@(Model.NgayCapNhat.HasValue ? " · Cập nhật " + Model.NgayCapNhat.Value.ToString("HH:mm dd/MM/yyyy") : "")</p>
     </div>
-    @Html.Partial("_TrangThaiDon", Model.TrangThai)
+    <div class="d-flex align-items-center flex-wrap" style="gap: 10px;">
+        <a class="fb-btn fb-btn-soft" href="@Url.Action("InPhieu", new { id = Model.DonHangId })" target="_blank"><i class="fas fa-print"></i> In phiếu giao hàng</a>
+        @Html.Partial("_TrangThaiDon", Model.TrangThai)
+    </div>
 </div>
+
+@if (!string.IsNullOrEmpty(Model.GhiChuHeThong))
+{
+    <div class="fb-note-box mb-4" style="@(Model.TrangThai == TrangThaiDonHang.DaHuy ? "" : "background: var(--fb-red-soft); border-left-color: var(--fb-red); color: var(--fb-red); font-weight: 600;")">
+        <i class="fas fa-robot"></i> @Model.GhiChuHeThong
+    </div>
+}
 
 <section class="ad-grid">
     <div style="min-width: 0;">
@@ -48,17 +58,21 @@
                         }
                     }
                 </div>
-                <p class="text-muted mt-3 mb-0" style="font-size: .82rem;">Quy trình: Chờ xử lý → Đang giao → Hoàn thành. Huỷ đơn sẽ tự cộng lại tồn kho và trả lượt cho mã giảm giá. Đơn COD chuyển “Hoàn thành” được tính là đã thanh toán.</p>
+                <p class="text-muted mt-3 mb-0" style="font-size: .82rem;">
+                    Quy trình: (QR: Chờ thanh toán →) Chờ xử lý → Đang giao → Hoàn thành. Đơn COD trừ kho lúc đặt; đơn QR trừ kho khi nhận được tiền.
+                    Huỷ đơn tự cộng lại tồn kho (nếu đã trừ) và trả lượt cho mã giảm giá. Đơn COD chuyển “Hoàn thành” được tính là đã thanh toán.
+                </p>
             }
 
             @if (Model.PhuongThucThanhToan == PhuongThucThanhToan.QR && !Model.DaThanhToan && Model.TrangThai != TrangThaiDonHang.DaHuy)
             {
                 <div class="fb-note-box mt-3 d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
-                    <span><i class="fas fa-qrcode"></i> Khách chọn chuyển khoản, nội dung cần kiểm tra: <b>@Model.NoiDungChuyenKhoan</b> · <b>@Model.TongTien.ToString("#,##0")đ</b></span>
+                    <span><i class="fas fa-qrcode"></i> Chờ chuyển khoản: nội dung <b>@Model.NoiDungChuyenKhoan</b> · <b>@Model.TongTien.ToString("#,##0")đ</b>.
+                        @(ShopHoaQua.Helpers.CauHinh.CoSePay ? "SePay sẽ tự xác nhận khi tiền về." : "Chưa bật SePay – kiểm tra tài khoản rồi bấm xác nhận.")</span>
                     @using (Html.BeginForm("DaThanhToan", "DonHangAdmin", new { id = Model.DonHangId }, FormMethod.Post, new { @class = "m-0" }))
                     {
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="fb-btn fb-btn-soft fb-btn-sm"><i class="fas fa-check"></i> Đã nhận tiền</button>
+                        <button type="submit" class="fb-btn fb-btn-soft fb-btn-sm" onclick="return confirm('Xác nhận đã nhận đủ @Model.TongTien.ToString("#,##0")đ? Tồn kho sẽ được trừ ngay.');"><i class="fas fa-check"></i> Đã nhận tiền</button>
                     }
                 </div>
             }
@@ -117,6 +131,17 @@
             @if (Model.DaThanhToan)
             {
                 <span class="fb-pill ok"><i class="fas fa-check-circle"></i> Đã thanh toán</span>
+                <dl class="ad-kv mt-3">
+                    @if (Model.NgayThanhToan.HasValue)
+                    {
+                        <dt>Lúc</dt><dd>@Model.NgayThanhToan.Value.ToString("HH:mm dd/MM/yyyy")</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.MaGiaoDich))
+                    {
+                        <dt>Mã giao dịch</dt><dd>@Model.MaGiaoDich</dd>
+                    }
+                    <dt>Tồn kho</dt><dd>@(Model.DaTruKho ? "Đã trừ" : "Chưa trừ")</dd>
+                </dl>
             }
             else if (Model.TrangThai == TrangThaiDonHang.DaHuy)
             {
@@ -154,7 +179,7 @@
             <div class="modal-content">
                 <div class="fb-modal-icon"><i class="fas fa-times"></i></div>
                 <h3 id="tieuDeHuy">Huỷ đơn @Model.MaHienThi?</h3>
-                <p>Tồn kho của @Model.ChiTietDonHangs.Count sản phẩm sẽ được cộng lại@(string.IsNullOrEmpty(Model.MaGiamGiaApDung) ? "" : ", mã " + Model.MaGiamGiaApDung + " được hoàn 1 lượt").</p>
+                <p>@(Model.DaTruKho ? "Tồn kho của " + Model.ChiTietDonHangs.Count + " sản phẩm sẽ được cộng lại" : "Đơn chưa trừ kho nên tồn kho giữ nguyên")@(string.IsNullOrEmpty(Model.MaGiamGiaApDung) ? "" : ", mã " + Model.MaGiamGiaApDung + " được hoàn 1 lượt").@(Model.DaThanhToan ? " Khách đã trả tiền – nhớ hoàn tiền." : "")</p>
                 @using (Html.BeginForm("DoiTrangThai", "DonHangAdmin", FormMethod.Post))
                 {
                     @Html.AntiForgeryToken()

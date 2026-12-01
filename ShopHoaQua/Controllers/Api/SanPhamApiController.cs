@@ -70,17 +70,25 @@ namespace ShopHoaQua.Controllers.Api
             if (!ModelState.IsValid) return BadRequest(ModelState);
             if (id != sanPham.SanPhamId) return BadRequest("Id không khớp");
 
+            if (sanPham.GiaCu.HasValue && sanPham.GiaCu.Value == 0) sanPham.GiaCu = null;
+            if (sanPham.GiaCu.HasValue && sanPham.GiaCu.Value <= sanPham.Gia)
+                return BadRequest("Giá cũ phải lớn hơn giá bán (để null nếu không giảm giá).");
+
             var spTrongDb = db.SanPhams.Find(id);
             if (spTrongDb == null) return NotFound();
+            int chenhLech = sanPham.SoLuongTon - spTrongDb.SoLuongTon;
             spTrongDb.TenSanPham = sanPham.TenSanPham;
             spTrongDb.Loai = sanPham.Loai;
             spTrongDb.Gia = sanPham.Gia;
+            spTrongDb.GiaCu = sanPham.GiaCu;
             spTrongDb.SoLuongTon = sanPham.SoLuongTon;
             spTrongDb.HinhAnh = sanPham.HinhAnh;
             spTrongDb.MoTa = sanPham.MoTa;
             spTrongDb.ConHang = sanPham.ConHang;
 
             db.SaveChanges();
+            if (chenhLech != 0)
+                new Services.DonHangService(db).GhiLichSuKho(id, chenhLech, "Cập nhật tồn kho qua API", "Web API", null);
             return StatusCode(HttpStatusCode.NoContent);
         }
 

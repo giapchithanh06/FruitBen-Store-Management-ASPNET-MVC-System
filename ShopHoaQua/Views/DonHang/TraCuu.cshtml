@@ -1,0 +1,43 @@
+@{
+    ViewBag.TieuDeTrang = "Tra cứu đơn hàng";
+    ViewBag.Banner = "Hỗ trợ";
+    ViewBag.BannerTieuDe = "Tra cứu đơn hàng";
+    var loi = ViewBag.Loi as string;
+}
+
+<section class="fb-card fb-card-pad mx-auto" style="max-width: 560px;">
+    <span class="fb-eyebrow"><i class="fas fa-search"></i> Không cần đăng nhập</span>
+    <h1 style="font-size: 1.6rem; margin: 10px 0 6px;">Tra cứu đơn hàng</h1>
+    <p class="text-muted">Nhập mã đơn (in trong email / trang đặt hàng thành công) và số điện thoại đã dùng khi đặt hàng.</p>
+
+    @if (loi != null)
+    {
+        <div class="fb-note-box mb-3" style="background: var(--fb-red-soft); border-left-color: var(--fb-red); color: var(--fb-red); font-weight: 600;">
+            <i class="fas fa-exclamation-circle"></i> @loi
+        </div>
+    }
+
+    @using (Html.BeginForm("TraCuu", "DonHang", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="fb-field">
+            <label for="maDon">Mã đơn hàng</label>
+            <div class="fb-input-icon"><i class="fas fa-receipt"></i>
+                <input class="fb-control" id="maDon" name="maDon" value="@ViewBag.MaDon" placeholder="FB00012" required autocomplete="off" style="text-transform: uppercase;" />
+            </div>
+        </div>
+        <div class="fb-field">
+            <label for="soDienThoai">Số điện thoại đặt hàng</label>
+            <div class="fb-input-icon"><i class="fas fa-phone"></i>
+                <input class="fb-control" id="soDienThoai" name="soDienThoai" value="@ViewBag.SoDienThoai" type="tel" placeholder="0901234567" required autocomplete="tel" />
+            </div>
+        </div>
+        <button type="submit" class="fb-btn fb-btn-grad fb-btn-block"><i class="fas fa-search"></i> Tra cứu</button>
+    }
+
+    @if (!ShopHoaQua.Helpers.PhienDangNhap.DaDangNhap(Session))
+    {
+        <div class="fb-divider">hoặc</div>
+        <a class="fb-btn fb-btn-soft fb-btn-block" href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Url.Action("LichSu", "DonHang") })">Đăng nhập để xem tất cả đơn hàng</a>
+    }
+</section>

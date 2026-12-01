@@ -1,4 +1,5 @@
 @model ShopHoaQua.Models.SanPham
+@using ShopHoaQua.Helpers
 @{
     ViewBag.TieuDeTrang = "Sửa sản phẩm";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
@@ -10,13 +11,18 @@
         <h1>Sửa sản phẩm #@Model.SanPhamId</h1>
         <p>Đổi giá chỉ áp dụng cho đơn mới; khách đang có sản phẩm trong giỏ sẽ được báo giá mới khi thanh toán.</p>
     </div>
-    <a class="fb-btn fb-btn-soft" href="@Url.Action("ChiTiet", "SanPham", new { id = Model.SanPhamId })" target="_blank"><i class="fas fa-external-link-alt"></i> Xem trên cửa hàng</a>
+    <div class="d-flex flex-wrap" style="gap: 8px;">
+        <a class="fb-btn fb-btn-soft" href="@Url.Action("LichSuKho", new { sanPhamId = Model.SanPhamId })"><i class="fas fa-history"></i> Lịch sử kho</a>
+        <a class="fb-btn fb-btn-soft" href="@Url.SanPham(Model.SanPhamId, Model.TenSanPham)" target="_blank"><i class="fas fa-external-link-alt"></i> Xem trên cửa hàng</a>
+    </div>
 </div>
 
 @using (Html.BeginForm("Sua", "SanPhamAdmin", FormMethod.Post, new { enctype = "multipart/form-data" }))
 {
     @Html.AntiForgeryToken()
     @Html.HiddenFor(m => m.SanPhamId)
+    @* Tồn kho lúc mở form: server chỉ cộng/trừ phần chênh lệch, không ghi đè số khách vừa mua *@
+    <input type="hidden" name="SoLuongTonGoc" value="@(Request.Form["SoLuongTonGoc"] ?? Model.SoLuongTon.ToString())" />
     @Html.ValidationSummary(true, "", new { @class = "fb-error mb-3" })
     @Html.Partial("_FormSanPham", Model)
     <div class="ad-form-actions">

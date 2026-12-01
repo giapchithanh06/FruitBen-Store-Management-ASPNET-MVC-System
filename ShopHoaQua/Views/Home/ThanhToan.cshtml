@@ -22,9 +22,9 @@
                 <li>Ở trang Thanh toán, chọn “Chuyển khoản bằng mã QR” rồi bấm Đặt hàng.</li>
                 <li>Trang hoàn tất hiện mã VietQR đã có sẵn số tiền và nội dung <b>FRUITBEN FBxxxxx</b>.</li>
                 <li>Mở app ngân hàng hoặc ví điện tử, quét mã và xác nhận chuyển.</li>
-                <li>FruitBen đối soát và xác nhận thanh toán, đơn chuyển sang “Đang giao”.</li>
+                <li>Hệ thống tự nhận biết tiền về trong vài giây, trang tự chuyển sang “Đã thanh toán” và đơn được chuẩn bị giao.</li>
             </ol>
-            <p>Bạn có thể xem lại mã QR bất cứ lúc nào trong mục <a href="@Url.Action("LichSu", "DonHang")">Đơn hàng của tôi</a>.</p>
+            <p>Đơn được giữ @ShopHoaQua.Services.QrThanhToan.SO_PHUT_HIEU_LUC phút; quá thời gian chưa chuyển khoản, đơn tự huỷ. Bạn có thể xem lại mã QR trong <a href="@Url.Action("LichSu", "DonHang")">Đơn hàng của tôi</a> hoặc <a href="@Url.Action("TraCuu", "DonHang")">Tra cứu đơn hàng</a>.</p>
 
             <h2><i class="fas fa-ticket-alt" style="color: var(--fb-green);"></i> Mã giảm giá</h2>
             <p>Nhập mã ở ô “Mã giảm giá” trong trang Thanh toán và bấm Áp dụng. Mỗi mã có điều kiện đơn tối thiểu, hạn dùng và số lượt riêng; huỷ đơn thì lượt dùng được hoàn lại.</p>

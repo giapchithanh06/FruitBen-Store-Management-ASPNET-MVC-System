@@ -1,0 +1,33 @@
+@model ShopHoaQua.Models.DatLaiMatKhauViewModel
+@{
+    ViewBag.TieuDeTrang = "Đặt mật khẩu mới";
+    ViewBag.Banner = "Khôi phục tài khoản";
+    ViewBag.BannerTieuDe = "Đặt mật khẩu mới";
+}
+
+<section class="fb-card fb-card-pad mx-auto" style="max-width: 520px;">
+    <span class="fb-eyebrow"><i class="fas fa-key"></i> Mật khẩu mới</span>
+    <h1 style="font-size: 1.6rem; margin: 10px 0 14px;">Đặt mật khẩu mới</h1>
+
+    @using (Html.BeginForm("DatLaiMatKhau", "TaiKhoan", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.Ma)
+        <div class="fb-field">
+            @Html.LabelFor(m => m.MatKhauMoi)
+            <div class="fb-input-icon" style="position: relative;"><i class="fas fa-lock"></i>
+                @Html.PasswordFor(m => m.MatKhauMoi, new { @class = "fb-control", autocomplete = "new-password", autofocus = "autofocus" })
+                <button type="button" class="fb-pass-toggle" data-toggle-pass="MatKhauMoi" aria-label="Hiện mật khẩu"><i class="far fa-eye"></i></button>
+            </div>
+            @Html.ValidationMessageFor(m => m.MatKhauMoi)
+        </div>
+        <div class="fb-field">
+            @Html.LabelFor(m => m.XacNhanMatKhau)
+            <div class="fb-input-icon"><i class="fas fa-lock"></i>
+                @Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "fb-control", autocomplete = "new-password" })
+            </div>
+            @Html.ValidationMessageFor(m => m.XacNhanMatKhau)
+        </div>
+        <button type="submit" class="fb-btn fb-btn-grad fb-btn-block"><i class="fas fa-save"></i> Lưu mật khẩu mới</button>
+    }
+</section>

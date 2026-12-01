@@ -1,21 +1,26 @@
 @model ShopHoaQua.Models.DonHang
 @using ShopHoaQua.Services
 @*
-    Partial View: khối chuyển khoản QR (VietQR) cho đơn chọn thanh toán QR và chưa thanh toán.
+    Partial View: khối chuyển khoản QR (VietQR) cho đơn "Chờ thanh toán".
     Ảnh QR đã chứa sẵn số tiền + nội dung chuyển khoản; thông tin tài khoản cấu hình trong Web.config.
-    Đếm ngược tính từ giờ đặt đơn (QrThanhToan.SO_PHUT_HIEU_LUC phút).
+    Trang tự hỏi server vài giây/lần (assets/js/tinhnang.js): server hỏi SePay, tiền về là đơn được xác nhận
+    + trừ tồn kho ngay, trang tự tải lại. Quá thời gian giữ đơn mà chưa nhận tiền thì đơn tự huỷ.
 *@
 @{
     var hetHanLuc = Model.NgayDat.AddMinutes(QrThanhToan.SO_PHUT_HIEU_LUC);
     var conGiay = (int)Math.Max(0, (hetHanLuc - DateTime.Now).TotalSeconds);
+    var tuDong = ShopHoaQua.Helpers.CauHinh.CoSePay;
 }
-<section class="fb-card fb-card-pad mt-4" id="khoiQR">
+<section class="fb-card fb-card-pad mt-4 fb-qr-khoi" id="khoiQR" data-kiem-tra-thanh-toan="@Url.Action("KiemTraThanhToan", "DonHang", new { id = Model.DonHangId })">
     <div class="fb-box-head">
         <h3><i class="fas fa-qrcode" style="color: var(--fb-green);"></i> Quét mã để chuyển khoản</h3>
         <span class="fb-timer" data-con-giay="@conGiay"><i class="far fa-clock"></i> <span>--:--</span></span>
     </div>
     <div class="fb-qr">
-        <img src="@QrThanhToan.TaoLinkAnh(Model.TongTien, Model.NoiDungChuyenKhoan)" alt="Mã QR chuyển khoản @Model.TongTien.ToString("#,##0")đ" />
+        <div class="fb-qr-anh">
+            <img src="@QrThanhToan.TaoLinkAnh(Model.TongTien, Model.NoiDungChuyenKhoan)" alt="Mã QR chuyển khoản @Model.TongTien.ToString("#,##0")đ" />
+            <span class="fb-qr-xong"><i class="fas fa-check"></i></span>
+        </div>
         <div>
             <dl>
                 <dt>Ngân hàng</dt><dd>@QrThanhToan.TenNganHang</dd>
@@ -24,9 +29,21 @@
                 <dt>Số tiền</dt><dd class="fb-price">@Model.TongTien.ToString("#,##0")đ</dd>
                 <dt>Nội dung</dt><dd>@Model.NoiDungChuyenKhoan <button type="button" class="fb-copy" data-copy="@Model.NoiDungChuyenKhoan">Chép</button></dd>
             </dl>
+
+            <div class="fb-qr-trang-thai" role="status">
+                @if (tuDong)
+                {
+                    <span class="fb-spin"></span> @:Đang chờ tiền về... trang sẽ tự cập nhật ngay khi FruitBen nhận được.
+                }
+                else
+                {
+                    <i class="fas fa-info-circle"></i> @:Cửa hàng sẽ xác nhận sau khi kiểm tra tài khoản.
+                }
+            </div>
+
             <p class="text-muted mt-3 mb-0" style="font-size: .82rem;">
-                Ghi đúng nội dung để FruitBen tự đối soát. Sau khi nhận được tiền, cửa hàng xác nhận và chuyển đơn sang “Đang giao”.
-                Quá @QrThanhToan.SO_PHUT_HIEU_LUC phút chưa chuyển khoản, bạn vẫn có thể chuyển hoặc gọi 1900 1234 để đổi sang COD.
+                Ghi <b>đúng nội dung</b> và <b>đúng số tiền</b> để hệ thống tự đối soát. Đơn được giữ @QrThanhToan.SO_PHUT_HIEU_LUC phút,
+                tồn kho được trừ ngay khi nhận tiền. Quá thời gian chưa chuyển khoản, đơn tự huỷ – bạn có thể đặt lại hoặc chọn COD.
             </p>
         </div>
     </div>
@@ -37,7 +54,8 @@
         if (!el) return;
         var giay = parseInt(el.getAttribute("data-con-giay"), 10), span = el.querySelector("span");
         function ve() {
-            if (giay <= 0) { span.textContent = "Đã quá thời gian giữ đơn"; return; }
+            if (document.getElementById("khoiQR").classList.contains("da-nhan")) { span.textContent = "Đã thanh toán"; return; }
+            if (giay <= 0) { span.textContent = "Hết thời gian giữ đơn"; el.classList.add("het"); return; }
             span.textContent = String(Math.floor(giay / 60)).padStart(2, "0") + ":" + String(giay % 60).padStart(2, "0");
             giay--; setTimeout(ve, 1000);
         }

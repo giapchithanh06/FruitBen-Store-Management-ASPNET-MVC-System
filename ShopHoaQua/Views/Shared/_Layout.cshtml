@@ -5,14 +5,27 @@
     var gioHang = Session[ShopHoaQua.Controllers.GioHangController.SESSION_KEY] as ShopHoaQua.Models.GioHang;
     var soLuongGioHang = gioHang != null ? gioHang.TongSoLuong : 0;
     var tuKhoaHienTai = Request.QueryString["tuKhoa"];
+    var anhDaiDien = Session[ShopHoaQua.Helpers.PhienDangNhap.KEY_ANH] as string;
+
+    // Thẻ chia sẻ Facebook / Zalo (Open Graph): trang nào cần thì gán ViewBag.MoTaTrang, ViewBag.AnhChiaSe
+    var moTaTrang = ViewBag.MoTaTrang as string ?? "FruitBen - trái cây tươi nội địa và nhập khẩu, giao nhanh tận nhà.";
+    var anhChiaSe = Url.TuyetDoi(ViewBag.AnhChiaSe as string ?? "~/assets/img/hero-bg-2.jpg");
+    var tieuDeDayDu = (ViewBag.TieuDeTrang ?? "FruitBen") + " - FruitBen";
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="FruitBen - trái cây tươi nội địa và nhập khẩu, giao nhanh tận nhà." />
-    <title>@(ViewBag.TieuDeTrang ?? "FruitBen") - FruitBen</title>
+    <meta name="description" content="@moTaTrang" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FruitBen" />
+    <meta property="og:title" content="@tieuDeDayDu" />
+    <meta property="og:description" content="@moTaTrang" />
+    <meta property="og:image" content="@anhChiaSe" />
+    <meta property="og:url" content="@Request.Url.GetLeftPart(UriPartial.Path)" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>@tieuDeDayDu</title>
     <link rel="shortcut icon" type="image/png" href="~/assets/img/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,6 +33,7 @@
     <link rel="stylesheet" href="~/assets/css/all.min.css" />
     <link rel="stylesheet" href="~/assets/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="@Url.Content("~/assets/css/site.css")?v=" />
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/tinhnang.css")?v=2" />
     @RenderSection("styles", required: false)
 </head>
 <body>
@@ -59,6 +73,7 @@
                     <li class="nav-item dropdown" data-nav="/home/thanhtoan,/home/vanchuyen,/home/doitra">
                         <button class="nav-link dropdown-toggle fb-nav-toggle" type="button" id="menuHoTro" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Hỗ trợ</button>
                         <ul class="dropdown-menu" aria-labelledby="menuHoTro">
+                            <li><a class="dropdown-item" href="@Url.Action("TraCuu", "DonHang")">Tra cứu đơn hàng</a></li>
                             <li><a class="dropdown-item" href="@Url.Action("ThanhToan", "Home")">Hướng dẫn thanh toán</a></li>
                             <li><a class="dropdown-item" href="@Url.Action("VanChuyen", "Home")">Chính sách vận chuyển</a></li>
                             <li><a class="dropdown-item" href="@Url.Action("DoiTra", "Home")">Chính sách đổi trả</a></li>
@@ -68,25 +83,38 @@
                 </ul>
 
                 <div class="d-flex align-items-center fb-header-actions" style="gap: 10px;">
-                    <form class="fb-search" action="@Url.Action("Index", "SanPham")" method="get" role="search">
-                        <input type="search" name="tuKhoa" value="@tuKhoaHienTai" placeholder="Tìm trái cây..." aria-label="Tìm trái cây" />
+                    <form class="fb-search" action="@Url.Action("Index", "SanPham")" method="get" role="search" data-goi-y="@Url.Action("GoiY", "SanPham")">
+                        <input type="search" name="tuKhoa" value="@tuKhoaHienTai" placeholder="Tìm trái cây..." aria-label="Tìm trái cây" autocomplete="off" />
                         <button type="submit" aria-label="Tìm"><i class="fas fa-search"></i></button>
                     </form>
 
-                    <a class="fb-icon-btn d-none d-xl-inline-flex" href="@Url.Action("Index", "GioHang")" title="Giỏ hàng" aria-label="Giỏ hàng">
-                        <i class="fas fa-shopping-basket"></i>
-                        <span class="fb-badge-count">@soLuongGioHang</span>
-                    </a>
+                    <div class="fb-mini-cart d-none d-xl-block" data-mini-cart="@Url.Action("Mini", "GioHang")">
+                        <a class="fb-icon-btn" href="@Url.Action("Index", "GioHang")" title="Giỏ hàng" aria-label="Giỏ hàng">
+                            <i class="fas fa-shopping-basket"></i>
+                            <span class="fb-badge-count">@soLuongGioHang</span>
+                        </a>
+                        <div class="fb-mini-cart-panel" aria-live="polite"></div>
+                    </div>
 
                     @if (!string.IsNullOrEmpty(hoTenDangNhap))
                     {
                         <div class="dropdown">
                             <button class="fb-btn fb-btn-grad fb-user-btn dropdown-toggle" type="button" id="menuTaiKhoan" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="fas fa-user-circle"></i> <span class="fb-user-name">Xin chào, @hoTenDangNhap</span>
+                                @if (!string.IsNullOrEmpty(anhDaiDien))
+                                {
+                                    <img class="fb-user-avatar" src="@anhDaiDien" alt="" referrerpolicy="no-referrer" />
+                                }
+                                else
+                                {
+                                    <i class="fas fa-user-circle"></i>
+                                }
+                                <span class="fb-user-name">Xin chào, @hoTenDangNhap</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuTaiKhoan">
+                                <a class="dropdown-item" href="@Url.Action("ThongTin", "TaiKhoan")"><i class="fas fa-id-card"></i> Tài khoản của tôi</a>
                                 <a class="dropdown-item" href="@Url.Action("LichSu", "DonHang")"><i class="fas fa-receipt"></i> Đơn hàng của tôi</a>
-                                <a class="dropdown-item" href="@Url.Action("Index", "GioHang")"><i class="fas fa-shopping-basket"></i> Giỏ hàng (@soLuongGioHang kg)</a>
+                                <a class="dropdown-item" href="@Url.Action("YeuThich", "TaiKhoan")"><i class="fas fa-heart"></i> Sản phẩm yêu thích</a>
+                                <a class="dropdown-item" href="@Url.Action("Index", "GioHang")"><i class="fas fa-shopping-basket"></i> Giỏ hàng (<span data-so-gio>@soLuongGioHang</span> kg)</a>
                                 @if (laAdmin)
                                 {
                                     <a class="dropdown-item" href="@Url.Action("Index", "QuanTri")"><i class="fas fa-shield-alt"></i> Trang quản trị</a>
@@ -181,6 +209,7 @@
                     <h4>Hỗ trợ</h4>
                     <ul>
                         <li><a href="@Url.Action("Index", "LienHe")">Liên hệ</a></li>
+                        <li><a href="@Url.Action("TraCuu", "DonHang")">Tra cứu đơn hàng</a></li>
                         <li><a href="@Url.Action("ThanhToan", "Home")">Thanh toán</a></li>
                         <li><a href="@Url.Action("VanChuyen", "Home")">Vận chuyển</a></li>
                         <li><a href="@Url.Action("DoiTra", "Home")">Đổi trả</a></li>
@@ -213,7 +242,7 @@
                 <div class="modal-content">
                     <div class="fb-modal-icon"><i class="fas fa-sign-out-alt"></i></div>
                     <h3 id="tieuDeDangXuat">Đăng xuất?</h3>
-                    <p>Bạn có chắc muốn đăng xuất khỏi FruitBen không? Giỏ hàng hiện tại sẽ được xoá.</p>
+                    <p>Bạn có chắc muốn đăng xuất khỏi FruitBen không? Giỏ hàng được lưu lại cho lần đăng nhập sau.</p>
                     <div class="fb-modal-actions">
                         <button type="button" class="fb-btn fb-btn-outline" data-dismiss="modal">Ở lại</button>
                         <a class="fb-btn fb-btn-danger" href="@Url.Action("DangXuat", "TaiKhoan")">Đăng xuất</a>
@@ -231,6 +260,11 @@
     <!-- Bootstrap 4 bản "bundle" (đã gồm Popper.js) để dropdown, collapse, modal hoạt động -->
     <script src="~/assets/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="~/assets/js/site.js"></script>
+
+    <!-- Chatbox AI tư vấn trái cây (Google Gemini) -->
+    @Html.Partial("_ChatBox")
+    <script src="@Url.Content("~/assets/js/tinhnang.js")?v=2"></script>
+    <script src="@Url.Content("~/assets/js/chatbox.js")?v=2"></script>
     @RenderSection("scripts", required: false)
 </body>
 </html>

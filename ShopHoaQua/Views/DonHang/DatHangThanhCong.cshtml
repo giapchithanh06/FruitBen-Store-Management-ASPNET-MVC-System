@@ -4,7 +4,8 @@
     ViewBag.TieuDeTrang = "Đặt hàng thành công";
     ViewBag.Banner = "Cảm ơn bạn";
     ViewBag.BannerTieuDe = "Đặt hàng thành công";
-    var canChuyenKhoan = Model.PhuongThucThanhToan == PhuongThucThanhToan.QR && !Model.DaThanhToan && Model.TrangThai != TrangThaiDonHang.DaHuy;
+    var canChuyenKhoan = Model.DangChoChuyenKhoan;
+    var daTraQR = Model.PhuongThucThanhToan == PhuongThucThanhToan.QR && Model.DaThanhToan;
 }
 
 <div class="fb-steps">
@@ -22,7 +23,15 @@
             <p class="text-muted">
                 @if (canChuyenKhoan)
                 {
-                    @:Vui lòng quét mã QR bên dưới để hoàn tất thanh toán.
+                    @:Vui lòng quét mã QR bên dưới để hoàn tất thanh toán. Đơn được xác nhận tự động ngay khi tiền về.
+                }
+                else if (daTraQR)
+                {
+                    @:Đã nhận thanh toán <b>@Model.TongTien.ToString("#,##0")đ</b>. FruitBen đang chuẩn bị hàng cho bạn!
+                }
+                else if (Model.TrangThai == TrangThaiDonHang.DaHuy)
+                {
+                    @:Đơn đã bị huỷ do quá thời gian chuyển khoản. Bạn có thể đặt lại đơn mới.
                 }
                 else
                 {
@@ -30,10 +39,7 @@
                 }
             </p>
             <div class="d-flex justify-content-center flex-wrap mt-3" style="gap: 10px;">
-                @if (Model.TaiKhoanId.HasValue)
-                {
-                    <a class="fb-btn fb-btn-grad" href="@Url.Action("ChiTiet", "DonHang", new { id = Model.DonHangId })"><i class="fas fa-receipt"></i> Theo dõi đơn hàng</a>
-                }
+                <a class="fb-btn fb-btn-grad" href="@Url.Action("ChiTiet", "DonHang", new { id = Model.DonHangId })"><i class="fas fa-receipt"></i> Theo dõi đơn hàng</a>
                 <a class="fb-btn fb-btn-soft" href="@Url.Action("Index", "SanPham")">Tiếp tục mua sắm</a>
             </div>
         </section>

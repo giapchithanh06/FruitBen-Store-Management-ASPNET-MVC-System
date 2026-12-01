@@ -3,11 +3,19 @@
 @{
     ViewBag.TieuDeTrang = "Tổng quan";
     Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
-    var maxNgay = Model.DoanhThu7Ngay.Max(x => x.Tien);
+    var maxNgay = Model.BieuDo.Max(x => x.Tien);
     if (maxNgay <= 0) { maxNgay = 1; }
-    var tong7Ngay = Model.DoanhThu7Ngay.Sum(x => x.Tien);
-    var thu = new[] { "CN", "T2", "T3", "T4", "T5", "T6", "T7" };
+    var tongKy = Model.BieuDo.Sum(x => x.Tien);
+    var nhieuCot = Model.BieuDo.Count > 14;
     Func<decimal, string> rutGon = v => v >= 1000000 ? (v / 1000000m).ToString("0.#") + "tr" : (v >= 1000 ? (v / 1000m).ToString("0") + "k" : v.ToString("0"));
+    var homNay = DateTime.Today;
+    var khoangNhanh = new[]
+    {
+        new { Ten = "7 ngày", Tu = homNay.AddDays(-6) },
+        new { Ten = "30 ngày", Tu = homNay.AddDays(-29) },
+        new { Ten = "Tháng này", Tu = new DateTime(homNay.Year, homNay.Month, 1) },
+        new { Ten = "Năm nay", Tu = new DateTime(homNay.Year, 1, 1) }
+    };
 }
 
 <!-- 1. BĂNG RÔN (giống "SPORTIX SELLER CENTER") -->
@@ -21,15 +29,34 @@
     </div>
 </section>
 
+<!-- BỘ LỌC KHOẢNG NGÀY -->
+<section class="ad-panel mb-4">
+    <form class="ad-filter-bar mb-0" method="get" action="@Url.Action("Index")">
+        <label class="mb-0 font-weight-bold" style="white-space: nowrap;"><i class="far fa-calendar-alt"></i> Từ</label>
+        <input type="date" class="fb-control" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" max="@homNay.ToString("yyyy-MM-dd")" aria-label="Từ ngày" />
+        <label class="mb-0 font-weight-bold">đến</label>
+        <input type="date" class="fb-control" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" max="@homNay.ToString("yyyy-MM-dd")" aria-label="Đến ngày" />
+        <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-filter"></i> Xem</button>
+        <div class="d-flex flex-wrap" style="gap: 6px;">
+            @foreach (var k in khoangNhanh)
+            {
+                var dangChon = Model.TuNgay == k.Tu && Model.DenNgay == homNay;
+                <a class="fb-btn fb-btn-sm @(dangChon ? "fb-btn-grad" : "fb-btn-soft")" href="@Url.Action("Index", new { tuNgay = k.Tu.ToString("yyyy-MM-dd"), denNgay = homNay.ToString("yyyy-MM-dd") })">@k.Ten</a>
+            }
+        </div>
+        <a class="fb-btn fb-btn-outline fb-btn-sm ml-auto" href="@Url.Action("XuatBaoCao", new { tuNgay = Model.TuNgay.ToString("yyyy-MM-dd"), denNgay = Model.DenNgay.ToString("yyyy-MM-dd") })"><i class="fas fa-file-excel"></i> Xuất Excel</a>
+    </form>
+</section>
+
 <!-- 2. THẺ THỐNG KÊ -->
 <section class="ad-stats">
     <div class="ad-stat">
         <span class="ico"><i class="fas fa-coins"></i></span>
-        <div><p>Doanh thu</p><h3>@Model.DoanhThu.ToString("#,##0")đ</h3><span>Tháng này: @Model.DoanhThuThangNay.ToString("#,##0")đ</span></div>
+        <div><p>Doanh thu thực</p><h3>@Model.DoanhThuThuc.ToString("#,##0")đ</h3><span title="Đơn chưa huỷ: chờ xử lý + đang giao + hoàn thành">Dự kiến: @Model.DoanhThuDuKien.ToString("#,##0")đ · đã thu @Model.DaThuTien.ToString("#,##0")đ</span></div>
     </div>
-    <a class="ad-stat" href="@Url.Action("Index", "DonHangAdmin")">
+    <a class="ad-stat" href="@Url.Action("Index", "DonHangAdmin", new { tuNgay = Model.TuNgay.ToString("yyyy-MM-dd"), denNgay = Model.DenNgay.ToString("yyyy-MM-dd") })">
         <span class="ico lam"><i class="fas fa-receipt"></i></span>
-        <div><p>Đơn hàng</p><h3>@Model.SoDon</h3><span>@Model.SoDonChoXuLy chờ xử lý · @Model.SoDonDangGiao đang giao</span></div>
+        <div><p>Đơn trong kỳ</p><h3>@Model.SoDonTrongKy</h3><span>@Model.SoDonHuyTrongKy đơn huỷ · TB @Model.GiaTriTrungBinh.ToString("#,##0")đ/đơn</span></div>
     </a>
     <a class="ad-stat" href="@Url.Action("Index", "SanPhamAdmin", new { tinhTrang = "dangban" })">
         <span class="ico cam"><i class="fas fa-apple-alt"></i></span>
@@ -37,41 +64,43 @@
     </a>
     <a class="ad-stat" href="@Url.Action("Index", "KhachHangAdmin")">
         <span class="ico do"><i class="fas fa-users"></i></span>
-        <div><p>Khách hàng</p><h3>@Model.SoKhachHang</h3><span>+@Model.SoKhachMoiThangNay trong tháng</span></div>
+        <div><p>Khách hàng</p><h3>@Model.SoKhachHang</h3><span>+@Model.SoKhachMoiTrongKy trong kỳ</span></div>
     </a>
 </section>
 
-<!-- 3. DOANH THU 7 NGÀY + BÁN CHẠY -->
+<!-- 3. DOANH THU THEO KỲ + BÁN CHẠY -->
 <section class="ad-grid">
     <div class="ad-panel">
         <div class="ad-panel-head">
             <div>
-                <span class="fb-eyebrow">Doanh thu</span>
-                <h2>7 ngày gần nhất: @tong7Ngay.ToString("#,##0")đ</h2>
+                <span class="fb-eyebrow">Doanh thu dự kiến @(Model.BieuDoTheoThang ? "theo tháng" : "theo ngày")</span>
+                <h2>@Model.TuNgay.ToString("dd/MM") – @Model.DenNgay.ToString("dd/MM/yyyy"): @tongKy.ToString("#,##0")đ</h2>
             </div>
             <a class="fb-btn fb-btn-soft fb-btn-sm" href="@Url.Action("Index", "ThongKeAdo")"><i class="fas fa-chart-line"></i> Báo cáo chi tiết</a>
         </div>
-        <div class="ad-chart" role="img" aria-label="Biểu đồ doanh thu 7 ngày, không tính đơn huỷ">
-            @foreach (var ngay in Model.DoanhThu7Ngay)
+        <div class="ad-chart @(nhieuCot ? "day" : "")" role="img" aria-label="Biểu đồ doanh thu, không tính đơn huỷ và đơn chưa thanh toán QR">
+            @foreach (var cot in Model.BieuDo)
             {
-                var cao = (int)Math.Round(ngay.Tien * 82 / maxNgay); // chừa chỗ cho nhãn số tiền phía trên cột
-                <div class="ad-bar @(ngay.Ngay == DateTime.Today ? "hom-nay" : "")" title="@ngay.Ngay.ToString("dd/MM"): @ngay.Tien.ToString("#,##0")đ · @ngay.SoDon đơn">
-                    <strong>@(ngay.Tien > 0 ? rutGon(ngay.Tien) : "")</strong>
-                    <div class="cot @(ngay.Tien > 0 ? "" : "rong")" style="height: @(Math.Max(cao, 2))%;"></div>
+                var cao = (int)Math.Round(cot.Tien * 82 / maxNgay); // chừa chỗ cho nhãn số tiền phía trên cột
+                <div class="ad-bar @(!Model.BieuDoTheoThang && cot.Ngay == DateTime.Today ? "hom-nay" : "")" title="@cot.NhanPhu @cot.Nhan: @cot.Tien.ToString("#,##0")đ · @cot.SoDon đơn">
+                    <strong>@(cot.Tien > 0 && !nhieuCot ? rutGon(cot.Tien) : "")</strong>
+                    <div class="cot @(cot.Tien > 0 ? "" : "rong")" style="height: @(Math.Max(cao, 2))%;"></div>
                 </div>
             }
         </div>
-        <div class="ad-chart-labels">
-            @foreach (var ngay in Model.DoanhThu7Ngay)
+        <div class="ad-chart-labels @(nhieuCot ? "day" : "")">
+            @for (int i = 0; i < Model.BieuDo.Count; i++)
             {
-                <span>@thu[(int)ngay.Ngay.DayOfWeek]<br /><small>@ngay.Ngay.ToString("dd/MM")</small></span>
+                var cot = Model.BieuDo[i];
+                var hienNhan = !nhieuCot || i % (int)Math.Ceiling(Model.BieuDo.Count / 10.0) == 0;
+                <span>@(hienNhan ? cot.Nhan : "")<br /><small>@(hienNhan ? cot.NhanPhu : "")</small></span>
             }
         </div>
     </div>
 
     <div class="ad-panel">
         <div class="ad-panel-head">
-            <div><span class="fb-eyebrow">Bán chạy</span><h2>Top trái cây</h2></div>
+            <div><span class="fb-eyebrow">Bán chạy trong kỳ</span><h2>Top trái cây</h2></div>
         </div>
         @if (!Model.BanChay.Any())
         {
@@ -181,6 +210,17 @@
             <div><span class="fb-eyebrow">Cần xử lý</span><h2>Việc hôm nay</h2></div>
         </div>
         <div class="ad-list">
+            @if (Model.SoDonCanHoanTien > 0)
+            {
+                <a class="ad-item" href="@Url.Action("Index", "DonHangAdmin", new { trangThai = TrangThaiDonHang.ChoXuLy })">
+                    <span class="icon do"><i class="fas fa-exclamation-triangle"></i></span>
+                    <span class="info"><b>@Model.SoDonCanHoanTien đơn đã trả tiền nhưng thiếu hàng</b><small>Liên hệ khách đổi sản phẩm hoặc hoàn tiền</small></span>
+                </a>
+            }
+            <a class="ad-item" href="@Url.Action("Index", "DonHangAdmin", new { trangThai = TrangThaiDonHang.ChoThanhToan })">
+                <span class="icon"><i class="fas fa-qrcode"></i></span>
+                <span class="info"><b>@Model.SoDonChoThanhToan đơn chờ chuyển khoản</b><small>Tự xác nhận khi tiền về, quá hạn tự huỷ</small></span>
+            </a>
             <a class="ad-item" href="@Url.Action("Index", "DonHangAdmin", new { trangThai = TrangThaiDonHang.ChoXuLy })">
                 <span class="icon cam"><i class="fas fa-clock"></i></span>
                 <span class="info"><b>@Model.SoDonChoXuLy đơn chờ xác nhận</b><small>Gọi xác nhận và chuyển sang “Đang giao”</small></span>
@@ -193,10 +233,10 @@
                 <span class="icon cam"><i class="fas fa-warehouse"></i></span>
                 <span class="info"><b>@Model.SoSapHetHang sản phẩm sắp hết</b><small>Nhập thêm hàng hoặc tạm ngừng bán</small></span>
             </a>
-            <div class="ad-item">
+            <a class="ad-item" href="@Url.Action("Index", "LienHeAdmin", new { loc = "chua" })">
                 <span class="icon"><i class="fas fa-envelope"></i></span>
                 <span class="info"><b>@Model.SoLienHeChuaXuLy liên hệ chưa trả lời</b><small>Tin nhắn từ trang Liên hệ</small></span>
-            </div>
+            </a>
         </div>
     </div>
 </section>

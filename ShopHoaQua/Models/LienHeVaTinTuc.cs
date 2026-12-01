@@ -39,6 +39,8 @@ namespace ShopHoaQua.Models
         public DateTime NgayGui { get; set; } = DateTime.Now;
 
         public bool DaXuLy { get; set; } = false;
+
+        public DateTime? NgayXuLy { get; set; }
     }
 
     public class TinTuc

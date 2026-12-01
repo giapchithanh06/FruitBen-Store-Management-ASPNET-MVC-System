@@ -17,6 +17,10 @@ namespace ShopHoaQua.Data
         public DbSet<MaGiamGia> MaGiamGias { get; set; }
         public DbSet<LienHe> LienHes { get; set; }
         public DbSet<TinTuc> TinTucs { get; set; }
+        public DbSet<DanhGia> DanhGias { get; set; }
+        public DbSet<YeuThich> YeuThichs { get; set; }
+        public DbSet<LichSuKho> LichSuKhos { get; set; }
+        public DbSet<GiaoDichNganHang> GiaoDichNganHangs { get; set; }
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {

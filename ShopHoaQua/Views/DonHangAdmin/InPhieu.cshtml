@@ -1,0 +1,125 @@
+@model ShopHoaQua.Models.DonHang
+@using ShopHoaQua.Models
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiếu giao hàng @Model.MaHienThi - FruitBen</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 0; background: #f2f2f2; font-size: 14px; }
+        .phieu { width: 190mm; min-height: 130mm; margin: 16px auto; background: #fff; padding: 14mm 12mm; box-shadow: 0 0 12px #ccc; }
+        .dau { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #F28123; padding-bottom: 10px; }
+        .logo { font-size: 26px; font-weight: 800; letter-spacing: .5px; }
+        .logo span { color: #F28123; }
+        .dau small { display: block; color: #555; line-height: 1.5; }
+        .ma { text-align: right; }
+        .ma b { font-size: 22px; display: block; }
+        .ma .vach { font-family: "Libre Barcode 39", monospace; font-size: 34px; letter-spacing: 2px; }
+        h2 { font-size: 15px; text-transform: uppercase; margin: 18px 0 8px; color: #F28123; }
+        .hai-cot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .o { border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px; line-height: 1.6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+        th, td { border-bottom: 1px solid #e5e5e5; padding: 7px 6px; text-align: left; }
+        th { background: #f7f7f7; font-size: 12px; text-transform: uppercase; }
+        .so { text-align: right; white-space: nowrap; }
+        .tong td { border: 0; padding: 4px 6px; }
+        .tong .lon td { font-size: 18px; font-weight: 800; border-top: 2px solid #111; padding-top: 8px; }
+        .thu-ho { margin-top: 14px; padding: 12px; border: 2px dashed #111; font-size: 17px; font-weight: 800; text-align: center; }
+        .ky { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 26px; }
+        .ky div { height: 70px; }
+        .cong-cu { text-align: center; margin: 14px; }
+        .cong-cu button { background: #F28123; color: #fff; border: 0; padding: 10px 22px; border-radius: 6px; font-size: 15px; cursor: pointer; }
+        @@media print {
+            body { background: #fff; }
+            .phieu { box-shadow: none; margin: 0; width: auto; padding: 0; }
+            .cong-cu { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cong-cu"><button type="button" onclick="window.print()">🖨 In phiếu</button></div>
+
+    <div class="phieu">
+        <div class="dau">
+            <div>
+                <div class="logo">Fruit<span>Ben</span></div>
+                <small>140 Lê Trọng Tấn, Phường Tây Thạnh, TP. Hồ Chí Minh<br />Hotline 1900 1234 · fruitben@gmail.com</small>
+            </div>
+            <div class="ma">
+                <small>PHIẾU GIAO HÀNG</small>
+                <b>@Model.MaHienThi</b>
+                <small>Ngày đặt: @Model.NgayDat.ToString("HH:mm dd/MM/yyyy")</small>
+                <small>In lúc: @DateTime.Now.ToString("HH:mm dd/MM/yyyy")</small>
+            </div>
+        </div>
+
+        <div class="hai-cot">
+            <div>
+                <h2>Người nhận</h2>
+                <div class="o">
+                    <b style="font-size: 16px;">@Model.HoTenNguoiNhan</b><br />
+                    ĐT: <b>@Model.SoDienThoai</b><br />
+                    @Model.DiaChiDayDu
+                </div>
+            </div>
+            <div>
+                <h2>Ghi chú</h2>
+                <div class="o">
+                    @(string.IsNullOrWhiteSpace(Model.GhiChu) ? "Không có ghi chú." : Model.GhiChu)<br />
+                    <small style="color: #555;">Hàng tươi sống – giao nhẹ tay, tránh để nơi nắng nóng.</small>
+                </div>
+            </div>
+        </div>
+
+        <h2>Sản phẩm</h2>
+        <table>
+            <thead><tr><th>#</th><th>Sản phẩm</th><th class="so">Đơn giá</th><th class="so">SL</th><th class="so">Thành tiền</th></tr></thead>
+            <tbody>
+                @{ var stt = 0; }
+                @foreach (var ct in Model.ChiTietDonHangs)
+                {
+                    stt++;
+                    <tr>
+                        <td>@stt</td>
+                        <td>@(ct.SanPham != null ? ct.SanPham.TenSanPham : "Sản phẩm #" + ct.SanPhamId)</td>
+                        <td class="so">@ct.DonGia.ToString("#,##0")đ</td>
+                        <td class="so">@ct.SoLuong kg</td>
+                        <td class="so">@ct.ThanhTien.ToString("#,##0")đ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <table class="tong" style="width: 55%; margin-left: auto; margin-top: 10px;">
+            <tr><td>Tạm tính</td><td class="so">@Model.TamTinh.ToString("#,##0")đ</td></tr>
+            <tr><td>Phí vận chuyển</td><td class="so">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : Model.PhiVanChuyen.ToString("#,##0") + "đ")</td></tr>
+            @if (Model.GiamGia > 0)
+            {
+                <tr><td>Giảm giá (@Model.MaGiamGiaApDung)</td><td class="so">-@Model.GiamGia.ToString("#,##0")đ</td></tr>
+            }
+            <tr class="lon"><td>Tổng cộng</td><td class="so">@Model.TongTien.ToString("#,##0")đ</td></tr>
+        </table>
+
+        <div class="thu-ho">
+            @if (Model.DaThanhToan)
+            {
+                @:ĐÃ THANH TOÁN (@Model.TenPhuongThucThanhToan) – KHÔNG THU TIỀN
+            }
+            else
+            {
+                @:THU HỘ (COD): @Model.TongTien.ToString("#,##0")đ
+            }
+        </div>
+
+        <div class="ky">
+            <div><b>Người giao hàng</b><br /><small>(Ký, ghi rõ họ tên)</small></div>
+            <div><b>Người nhận hàng</b><br /><small>(Ký, ghi rõ họ tên)</small></div>
+        </div>
+    </div>
+</body>
+</html>

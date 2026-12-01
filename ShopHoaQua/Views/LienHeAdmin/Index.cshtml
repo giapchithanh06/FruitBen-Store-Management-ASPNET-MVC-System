@@ -1,0 +1,99 @@
+@model List<ShopHoaQua.Models.LienHe>
+@{
+    ViewBag.TieuDeTrang = "Liên hệ";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var loc = ViewBag.Loc as string;
+    var quayVe = Request.RawUrl;
+    int trang = ViewBag.Trang, tongTrang = ViewBag.TongTrang;
+}
+
+<div class="ad-head">
+    <div>
+        <span class="fb-eyebrow">Chăm sóc khách hàng</span>
+        <h1>Hộp thư liên hệ</h1>
+        <p>Tin nhắn khách gửi từ trang Liên hệ. Trả lời qua email / điện thoại rồi đánh dấu “Đã xử lý”.</p>
+    </div>
+</div>
+
+<section class="ad-panel">
+    <div class="ad-tabs">
+        <a class="fb-chip @(string.IsNullOrEmpty(loc) ? "active" : "")" href="@Url.Action("Index", new { tuKhoa = ViewBag.TuKhoa })">Tất cả <span class="fb-chip-count">@(ViewBag.SoChuaXuLy + ViewBag.SoDaXuLy)</span></a>
+        <a class="fb-chip @(loc == "chua" ? "active" : "")" href="@Url.Action("Index", new { loc = "chua", tuKhoa = ViewBag.TuKhoa })">Chưa xử lý <span class="fb-chip-count">@ViewBag.SoChuaXuLy</span></a>
+        <a class="fb-chip @(loc == "da" ? "active" : "")" href="@Url.Action("Index", new { loc = "da", tuKhoa = ViewBag.TuKhoa })">Đã xử lý <span class="fb-chip-count">@ViewBag.SoDaXuLy</span></a>
+    </div>
+
+    <form class="ad-filter-bar" method="get" action="@Url.Action("Index")">
+        <input type="hidden" name="loc" value="@loc" />
+        <input type="search" class="fb-control" name="tuKhoa" value="@ViewBag.TuKhoa" placeholder="Tên, email, số điện thoại, nội dung..." aria-label="Tìm liên hệ" />
+        <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-search"></i> Tìm</button>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="ad-empty"><i class="fas fa-inbox fa-2x mb-2" style="color: var(--fb-green);"></i><br />Không có liên hệ nào.</div>
+    }
+    else
+    {
+        <div class="ad-thu-list">
+            @foreach (var lh in Model)
+            {
+                <article class="ad-thu @(lh.DaXuLy ? "da" : "moi")">
+                    <div class="ad-thu-dau">
+                        <span class="fb-avatar" style="width: 40px; height: 40px; font-size: .95rem; margin: 0;">@(string.IsNullOrWhiteSpace(lh.HoTen) ? "?" : lh.HoTen.Trim().Substring(0, 1).ToUpper())</span>
+                        <div class="ten">
+                            <b>@lh.HoTen</b>
+                            <small><a href="mailto:@lh.Email?subject=@Uri.EscapeDataString("FruitBen trả lời: " + lh.ChuDe)">@lh.Email</a> · <a href="tel:@lh.SoDienThoai">@lh.SoDienThoai</a></small>
+                        </div>
+                        <div class="ml-auto text-right">
+                            @if (lh.DaXuLy)
+                            {
+                                <span class="fb-pill ok"><i class="fas fa-check"></i> Đã xử lý@(lh.NgayXuLy.HasValue ? " " + lh.NgayXuLy.Value.ToString("dd/MM") : "")</span>
+                            }
+                            else
+                            {
+                                <span class="fb-pill warn"><i class="fas fa-clock"></i> Chưa xử lý</span>
+                            }
+                            <small class="d-block text-muted mt-1">@lh.NgayGui.ToString("HH:mm dd/MM/yyyy")</small>
+                        </div>
+                    </div>
+                    <h3>@lh.ChuDe</h3>
+                    <p>@lh.TinNhan</p>
+                    <div class="ad-thu-nut">
+                        <a class="fb-btn fb-btn-soft fb-btn-sm" href="mailto:@lh.Email?subject=@Uri.EscapeDataString("FruitBen trả lời: " + lh.ChuDe)"><i class="fas fa-reply"></i> Trả lời email</a>
+                        @using (Html.BeginForm("DanhDau", "LienHeAdmin", new { id = lh.LienHeId, quayVe }, FormMethod.Post, new { @class = "m-0" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="fb-btn fb-btn-sm @(lh.DaXuLy ? "fb-btn-outline" : "fb-btn-grad")">
+                                <i class="fas @(lh.DaXuLy ? "fa-undo" : "fa-check")"></i> @(lh.DaXuLy ? "Đánh dấu chưa xử lý" : "Đã xử lý")
+                            </button>
+                        }
+                        @using (Html.BeginForm("Xoa", "LienHeAdmin", new { id = lh.LienHeId, quayVe }, FormMethod.Post, new { @class = "m-0" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="fb-btn fb-btn-outline fb-btn-sm" onclick="return confirm('Xoá liên hệ này?');"><i class="fas fa-trash"></i> Xoá</button>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+
+        if (tongTrang > 1)
+        {
+            <ul class="fb-pagination">
+                @for (int i = 1; i <= tongTrang; i++)
+                {
+                    <li class="@(i == trang ? "active" : "")">
+                        @if (i == trang)
+                        {
+                            <span>@i</span>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("Index", new { loc, tuKhoa = ViewBag.TuKhoa, trang = i })">@i</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>

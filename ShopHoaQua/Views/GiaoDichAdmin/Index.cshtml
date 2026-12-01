@@ -1,0 +1,84 @@
+@model List<ShopHoaQua.Models.GiaoDichNganHang>
+@{
+    ViewBag.TieuDeTrang = "Giao dịch ngân hàng";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    bool coSePay = ViewBag.CoSePay;
+    DateTime? lanCuoi = ViewBag.LanKiemTraCuoi;
+    var loi = ViewBag.LoiGanNhat as string;
+}
+
+<div class="ad-head">
+    <div>
+        <span class="fb-eyebrow">Thanh toán</span>
+        <h1>Đối soát chuyển khoản (SePay)</h1>
+        <p>Tiền vào tài khoản @ShopHoaQua.Services.QrThanhToan.TenNganHang · @ShopHoaQua.Services.QrThanhToan.SoTaiKhoan. Nội dung chứa mã đơn (FB00012) và đủ số tiền thì đơn tự xác nhận + trừ kho.</p>
+    </div>
+    @using (Html.BeginForm("KiemTraNgay", "GiaoDichAdmin", FormMethod.Post, new { @class = "m-0" }))
+    {
+        @Html.AntiForgeryToken()
+        <button type="submit" class="fb-btn fb-btn-grad" @(coSePay ? "" : "disabled")><i class="fas fa-sync-alt"></i> Kiểm tra ngay</button>
+    }
+</div>
+
+<section class="ad-panel mb-4">
+    @if (!coSePay)
+    {
+        <div class="fb-note-box mb-0">
+            <b><i class="fas fa-plug"></i> Chưa kết nối SePay.</b> Đơn QR hiện phải bấm “Đã nhận tiền” bằng tay. Để tự động:
+            <ol class="mb-0 mt-2">
+                <li>Đăng ký <a href="https://my.sepay.vn" target="_blank" rel="noopener">my.sepay.vn</a> và liên kết đúng tài khoản ngân hàng đang khai báo ở <code>QR_SoTaiKhoan</code>.</li>
+                <li>Vào <b>Cấu hình công ty → API Access → Thêm API</b>, sao chép API Token.</li>
+                <li>Dán vào <code>SePay_ApiToken</code> trong <code>Web.config</code> rồi chạy lại web. Web tự hỏi SePay mỗi phút và vài giây/lần khi khách đang mở trang QR.</li>
+            </ol>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap align-items-center" style="gap: 14px;">
+            <span class="fb-pill ok"><i class="fas fa-check-circle"></i> Đã kết nối SePay</span>
+            <span class="text-muted">Lần kiểm tra gần nhất: @(lanCuoi.HasValue ? lanCuoi.Value.ToString("HH:mm:ss dd/MM") : "chưa có")</span>
+            @if (loi != null)
+            {
+                <span class="fb-pill bad" title="@loi"><i class="fas fa-exclamation-triangle"></i> Lỗi: @(loi.Length > 90 ? loi.Substring(0, 90) + "..." : loi)</span>
+            }
+        </div>
+    }
+</section>
+
+<section class="ad-panel">
+    <div class="ad-panel-head"><div><span class="fb-eyebrow">Lịch sử</span><h2>@Model.Count giao dịch gần nhất</h2></div></div>
+    @if (!Model.Any())
+    {
+        <div class="ad-empty">Chưa nhận được giao dịch nào.</div>
+    }
+    else
+    {
+        <div class="ad-table-wrap">
+            <table class="ad-table">
+                <thead><tr><th>Thời gian</th><th class="num">Số tiền</th><th>Nội dung</th><th>Đơn</th><th>Kết quả</th></tr></thead>
+                <tbody>
+                    @foreach (var g in Model)
+                    {
+                        var tot = g.DonHangId.HasValue && g.KetQua != null && g.KetQua.StartsWith("Đã nhận thanh toán");
+                        <tr>
+                            <td><small>@((g.NgayGiaoDich ?? g.NgayNhan).ToString("HH:mm dd/MM/yyyy"))</small></td>
+                            <td class="num font-weight-bold">@g.SoTien.ToString("#,##0")đ</td>
+                            <td style="max-width: 280px;"><small>@g.NoiDung</small></td>
+                            <td>
+                                @if (g.DonHangId.HasValue)
+                                {
+                                    <a class="font-weight-bold" href="@Url.Action("ChiTiet", "DonHangAdmin", new { id = g.DonHangId })">FB@(g.DonHangId.Value.ToString("D5"))</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td><span class="fb-pill @(tot ? "ok" : "warn")">@g.KetQua</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

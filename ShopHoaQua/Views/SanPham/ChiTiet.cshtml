@@ -10,6 +10,24 @@
     if (!string.IsNullOrEmpty(Model.HinhAnh)) { dsAnh.Add(Model.HinhAnh); }
     dsAnh.AddRange(Model.HinhAnhPhu.OrderBy(a => a.ThuTu).Select(a => a.TenFile));
     var toiDa = Math.Min(Model.SoLuongTon, 50);
+
+    var danhGia = ViewBag.DanhGia as List<ShopHoaQua.Models.DanhGia> ?? new List<ShopHoaQua.Models.DanhGia>();
+    var soDanhGia = danhGia.Count;
+    var saoTB = soDanhGia > 0 ? danhGia.Average(d => d.SoSao) : 0;
+    bool daYeuThich = ViewBag.DaYeuThich ?? false;
+    bool duocDanhGia = ViewBag.DuocDanhGia ?? false;
+    var cuaToi = ViewBag.DanhGiaCuaToi as ShopHoaQua.Models.DanhGia;
+    var vuaXem = ViewBag.VuaXem as List<ShopHoaQua.Models.SanPham> ?? new List<ShopHoaQua.Models.SanPham>();
+    var dangNhap = ShopHoaQua.Helpers.PhienDangNhap.DaDangNhap(Session);
+}
+@helper Sao(double so)
+{
+    <span class="fb-sao" aria-label="@so.ToString("0.#") trên 5 sao">
+        @for (int i = 1; i <= 5; i++)
+        {
+            <i class="@(so >= i ? "fas fa-star" : so >= i - 0.5 ? "fas fa-star-half-alt" : "far fa-star")"></i>
+        }
+    </span>
 }
 
 <nav class="fb-breadcrumb" aria-label="Đường dẫn">
@@ -67,8 +85,23 @@
             }
         </div>
 
-        <h1>@Model.TenSanPham</h1>
-        <p class="text-muted mb-2" style="font-size: .88rem;"><i class="fas fa-shopping-bag"></i> Đã bán @daBan kg · Kho còn @Model.SoLuongTon kg</p>
+        <div class="d-flex justify-content-between align-items-start" style="gap: 12px;">
+            <h1>@Model.TenSanPham</h1>
+            @using (Html.BeginForm("BatTatYeuThich", "TaiKhoan", new { sanPhamId = Model.SanPhamId }, FormMethod.Post, new { data_yeu_thich = "", @class = "m-0" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="fb-nut-tim @(daYeuThich ? "da-thich" : "")" aria-pressed="@(daYeuThich ? "true" : "false")" title="@(dangNhap ? "Yêu thích" : "Đăng nhập để lưu sản phẩm yêu thích")">
+                    <i class="@(daYeuThich ? "fas" : "far") fa-heart"></i> <span>@(daYeuThich ? "Đã thích" : "Yêu thích")</span>
+                </button>
+            }
+        </div>
+        <p class="text-muted mb-2" style="font-size: .88rem;">
+            @if (soDanhGia > 0)
+            {
+                <a href="#danh-gia" class="fb-sao-link">@Sao(saoTB) <b>@saoTB.ToString("0.0")</b> (@soDanhGia đánh giá)</a> @:·
+            }
+            <i class="fas fa-shopping-bag"></i> Đã bán @daBan kg · Kho còn @Model.SoLuongTon kg
+        </p>
 
         <div class="fb-detail-price">
             <span class="fb-price">@Model.Gia.ToString("#,##0")đ</span>
@@ -152,6 +185,84 @@
     </div>
 </section>
 
+<!-- 3. ĐÁNH GIÁ (chỉ khách đã nhận hàng mới viết được) -->
+<section class="fb-card fb-card-pad mt-4 fb-danh-gia" id="danh-gia">
+    <div class="fb-box-head">
+        <div>
+            <span class="fb-eyebrow"><i class="fas fa-star"></i> Đánh giá</span>
+            <h2 style="font-size: 1.4rem; margin: 8px 0 0;">Khách hàng nói gì về @Model.TenSanPham</h2>
+        </div>
+    </div>
+
+    <div class="fb-dg-tong">
+        <div class="diem">
+            <b>@(soDanhGia > 0 ? saoTB.ToString("0.0") : "–")</b>
+            @Sao(saoTB)
+            <small>@soDanhGia đánh giá</small>
+        </div>
+        <div class="thanh">
+            @for (int s = 5; s >= 1; s--)
+            {
+                var dem = danhGia.Count(d => d.SoSao == s);
+                var phanTram = soDanhGia > 0 ? dem * 100 / soDanhGia : 0;
+                <div><span>@s <i class="fas fa-star"></i></span><div class="nen"><div style="width: @(phanTram)%;"></div></div><small>@dem</small></div>
+            }
+        </div>
+    </div>
+
+    @if (duocDanhGia)
+    {
+        using (Html.BeginForm("DanhGia", "SanPham", FormMethod.Post, new { @class = "fb-dg-form" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sanPhamId" value="@Model.SanPhamId" />
+            <b>@(cuaToi != null ? "Sửa đánh giá của bạn" : "Bạn đã mua sản phẩm này – chia sẻ cảm nhận nhé!")</b>
+            <div class="fb-chon-sao" role="radiogroup" aria-label="Chọn số sao">
+                @for (int s = 5; s >= 1; s--)
+                {
+                    <input type="radio" name="soSao" id="sao@(s)" value="@s" @((cuaToi != null ? cuaToi.SoSao : 5) == s ? "checked" : "") />
+                    <label for="sao@(s)" title="@s sao"><i class="fas fa-star"></i></label>
+                }
+            </div>
+            <textarea name="noiDung" class="fb-control" rows="3" maxlength="1000" placeholder="Trái có ngọt không, giao hàng thế nào...">@(cuaToi != null ? cuaToi.NoiDung : "")</textarea>
+            <button type="submit" class="fb-btn fb-btn-grad mt-2"><i class="fas fa-paper-plane"></i> @(cuaToi != null ? "Cập nhật đánh giá" : "Gửi đánh giá")</button>
+        }
+    }
+    else if (!dangNhap)
+    {
+        <p class="text-muted"><a href="@Url.Action("DangNhap", "TaiKhoan", new { returnUrl = Request.RawUrl + "#danh-gia" })">Đăng nhập</a> để đánh giá sản phẩm bạn đã mua.</p>
+    }
+    else
+    {
+        <p class="text-muted"><i class="fas fa-info-circle"></i> Bạn có thể đánh giá sau khi mua và nhận hàng thành công.</p>
+    }
+
+    @if (!danhGia.Any())
+    {
+        <p class="text-muted mb-0">Chưa có đánh giá nào cho sản phẩm này.</p>
+    }
+    else
+    {
+        <div class="fb-dg-list">
+            @foreach (var dg in danhGia.Take(20))
+            {
+                var ten = dg.TaiKhoan != null ? dg.TaiKhoan.HoTen : "Khách hàng";
+                <article>
+                    <span class="fb-avatar">@(string.IsNullOrWhiteSpace(ten) ? "K" : ten.Trim().Substring(0, 1).ToUpper())</span>
+                    <div>
+                        <b>@ten</b> <span class="fb-pill ok" style="font-size: .7rem;"><i class="fas fa-check"></i> Đã mua hàng</span>
+                        <div>@Sao(dg.SoSao) <small class="text-muted">@dg.NgayTao.ToString("dd/MM/yyyy")</small></div>
+                        @if (!string.IsNullOrWhiteSpace(dg.NoiDung))
+                        {
+                            <p>@dg.NoiDung</p>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
 @if (lienQuan != null && lienQuan.Any())
 {
     <!-- 3. SẢN PHẨM LIÊN QUAN -->
@@ -165,6 +276,25 @@
         </div>
         <div class="fb-products">
             @foreach (var sp in lienQuan)
+            {
+                @Html.Partial("_TheSanPham", sp)
+            }
+        </div>
+    </section>
+}
+
+@if (vuaXem.Any())
+{
+    <!-- 4. SẢN PHẨM VỪA XEM (lưu trong cookie) -->
+    <section class="fb-section reveal">
+        <div class="fb-section-head">
+            <div>
+                <span class="fb-eyebrow">Lịch sử xem</span>
+                <h2>Sản phẩm bạn vừa xem</h2>
+            </div>
+        </div>
+        <div class="fb-products">
+            @foreach (var sp in vuaXem)
             {
                 @Html.Partial("_TheSanPham", sp)
             }

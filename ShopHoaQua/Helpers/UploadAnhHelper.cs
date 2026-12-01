@@ -49,8 +49,65 @@ namespace ShopHoaQua.Helpers
             var duoi = Path.GetExtension(file.FileName).ToLowerInvariant();
             var tenFile = TaoSlug(goiYTen) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + duoi;
 
-            file.SaveAs(Path.Combine(thuMucVatLy, tenFile));
+            var duongDan = Path.Combine(thuMucVatLy, tenFile);
+            if (!LuuDaNen(file, duongDan, duoi)) file.SaveAs(duongDan);
             return tenFile;
+        }
+
+        public const int CHIEU_RONG_TOI_DA = 1200;
+
+        /// <summary>
+        /// Ảnh JPG/PNG rộng hơn 1200px thì thu nhỏ lại, JPG nén chất lượng 85 → trang tải nhanh hơn nhiều.
+        /// GIF/WEBP giữ nguyên (System.Drawing không xử lý tốt 2 định dạng này). Lỗi thì trả false để lưu file gốc.
+        /// </summary>
+        private static bool LuuDaNen(HttpPostedFileBase file, string duongDan, string duoi)
+        {
+            if (duoi != ".jpg" && duoi != ".jpeg" && duoi != ".png") return false;
+            try
+            {
+                file.InputStream.Position = 0;
+                using (var goc = System.Drawing.Image.FromStream(file.InputStream))
+                {
+                    if (goc.Width <= CHIEU_RONG_TOI_DA && file.ContentLength < 400 * 1024)
+                    {
+                        file.InputStream.Position = 0;
+                        return false;
+                    }
+
+                    int rong = Math.Min(goc.Width, CHIEU_RONG_TOI_DA);
+                    int cao = (int)Math.Round(goc.Height * (rong / (double)goc.Width));
+                    using (var moi = new System.Drawing.Bitmap(rong, cao))
+                    using (var g = System.Drawing.Graphics.FromImage(moi))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        if (duoi != ".png") g.Clear(System.Drawing.Color.White);
+                        g.DrawImage(goc, 0, 0, rong, cao);
+
+                        if (duoi == ".png")
+                        {
+                            moi.Save(duongDan, System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                        else
+                        {
+                            var jpeg = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()
+                                .First(c => c.FormatID == System.Drawing.Imaging.ImageFormat.Jpeg.Guid);
+                            using (var thamSo = new System.Drawing.Imaging.EncoderParameters(1))
+                            {
+                                thamSo.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
+                                moi.Save(duongDan, jpeg, thamSo);
+                            }
+                        }
+                    }
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                file.InputStream.Position = 0;
+                return false;
+            }
         }
 
         public static string TaoSlug(string chuoi)

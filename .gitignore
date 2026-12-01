@@ -1,26 +1,30 @@
-## Visual Studio / .NET
+# ===== Secrets (SePay token, Gemini key, Google secret, Gmail password) =====
+# Only the template Secrets.config.example is committed
+ShopHoaQua/Secrets.config
+
+# ===== Visual Studio / .NET build output =====
 .vs/
-bin/
-obj/
+**/.vs/
+**/bin/
+**/obj/
 packages/
 *.user
 *.suo
-*.csproj.user
 *.userprefs
 *.DotSettings.user
 _ReSharper*/
 TestResults/
 *.log
 
-## Node (only used for @types/jquery IntelliSense)
+# ===== Node (only used for @types/jquery IntelliSense) =====
 node_modules/
 
-## Database exports (contain real test accounts and orders - keep them out of git)
+# ===== Database exports (contain real test accounts and orders) =====
 *.bacpac
 *.bak
 *.mdf
 *.ldf
 
-## OS
+# ===== OS =====
 Thumbs.db
 .DS_Store

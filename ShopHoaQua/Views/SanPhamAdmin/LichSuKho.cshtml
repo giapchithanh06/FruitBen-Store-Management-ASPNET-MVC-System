@@ -1,0 +1,58 @@
+@model List<ShopHoaQua.Models.LichSuKho>
+@{
+    ViewBag.TieuDeTrang = "Lịch sử kho";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    var sp = ViewBag.SanPham as ShopHoaQua.Models.SanPham;
+}
+
+<div class="ad-head">
+    <div>
+        <a href="@Url.Action("Index")" class="text-muted" style="font-size: .88rem;"><i class="fas fa-arrow-left"></i> Danh sách sản phẩm</a>
+        <h1>Lịch sử kho@(sp != null ? ": " + sp.TenSanPham : "")</h1>
+        <p>Mọi lần tồn kho thay đổi: bán hàng, huỷ đơn, admin nhập / điều chỉnh. @(sp != null ? "Tồn hiện tại: " + sp.SoLuongTon + " kg." : "Hiển thị 300 dòng gần nhất.")</p>
+    </div>
+    @if (sp != null)
+    {
+        <div class="d-flex flex-wrap" style="gap: 8px;">
+            <a class="fb-btn fb-btn-soft" href="@Url.Action("LichSuKho")"><i class="fas fa-list"></i> Tất cả sản phẩm</a>
+            <a class="fb-btn fb-btn-grad" href="@Url.Action("Sua", new { id = sp.SanPhamId })"><i class="fas fa-plus"></i> Nhập thêm hàng</a>
+        </div>
+    }
+</div>
+
+<section class="ad-panel">
+    @if (!Model.Any())
+    {
+        <div class="ad-empty">Chưa có thay đổi tồn kho nào được ghi nhận (lịch sử bắt đầu ghi từ phiên bản này).</div>
+    }
+    else
+    {
+        <div class="ad-table-wrap">
+            <table class="ad-table">
+                <thead><tr><th>Thời gian</th>@if (sp == null) {<th>Sản phẩm</th>}<th class="num">Thay đổi</th><th class="num">Tồn sau</th><th>Lý do</th><th>Người thực hiện</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model)
+                    {
+                        <tr>
+                            <td><small>@l.NgayTao.ToString("HH:mm dd/MM/yyyy")</small></td>
+                            @if (sp == null)
+                            {
+                                <td><a href="@Url.Action("LichSuKho", new { sanPhamId = l.SanPhamId })">@(l.SanPham != null ? l.SanPham.TenSanPham : "#" + l.SanPhamId)</a></td>
+                            }
+                            <td class="num font-weight-bold" style="color: @(l.ThayDoi < 0 ? "var(--fb-red)" : "var(--fb-green-dark)");">@(l.ThayDoi > 0 ? "+" : "")@l.ThayDoi kg</td>
+                            <td class="num">@l.TonSau kg</td>
+                            <td>
+                                @l.LyDo
+                                @if (l.DonHangId.HasValue)
+                                {
+                                    <a href="@Url.Action("ChiTiet", "DonHangAdmin", new { id = l.DonHangId })"><i class="fas fa-external-link-alt"></i></a>
+                                }
+                            </td>
+                            <td><small>@l.NguoiThucHien</small></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

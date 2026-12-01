@@ -1,0 +1,35 @@
+@* Partial View: chatbox AI "Bé Ben" ở góc phải màn hình (JS: assets/js/chatbox.js, CSS: assets/css/tinhnang.css) *@
+<div class="fb-chat" id="fbChat" data-url="@Url.Action("Hoi", "ChatBot")" data-gio-hang="@Url.Action("ThemVaoGio", "GioHang")">
+    <button type="button" class="fb-chat-nut" id="fbChatNut" aria-label="Mở trợ lý tư vấn trái cây" aria-expanded="false" aria-controls="fbChatKhung">
+        <i class="fas fa-comment-dots mo"></i>
+        <i class="fas fa-times dong"></i>
+        <span class="fb-chat-cham" aria-hidden="true"></span>
+    </button>
+
+    <section class="fb-chat-khung" id="fbChatKhung" role="dialog" aria-label="Trợ lý FruitBen" hidden>
+        <header class="fb-chat-dau">
+            <span class="fb-chat-av"><i class="fas fa-apple-alt"></i></span>
+            <div>
+                <strong>Bé Ben · Trợ lý FruitBen</strong>
+                <small><span class="dot"></span> Tư vấn trái cây bằng AI</small>
+            </div>
+            <button type="button" class="fb-chat-xoa" id="fbChatXoa" title="Xoá cuộc trò chuyện" aria-label="Xoá cuộc trò chuyện"><i class="fas fa-redo-alt"></i></button>
+        </header>
+
+        <div class="fb-chat-than" id="fbChatThan" aria-live="polite"></div>
+
+        <div class="fb-chat-goi-y" id="fbChatGoiY">
+            <button type="button">Trái cây nào đang giảm giá?</button>
+            <button type="button">Gợi ý trái cây cho bà bầu</button>
+            <button type="button">Mua làm quà biếu khoảng 500k</button>
+            <button type="button">Phí giao hàng bao nhiêu?</button>
+        </div>
+
+        <form class="fb-chat-nhap" id="fbChatForm" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <textarea id="fbChatO" rows="1" maxlength="600" placeholder="Hỏi Bé Ben về trái cây..." aria-label="Nhập câu hỏi"></textarea>
+            <button type="submit" aria-label="Gửi"><i class="fas fa-paper-plane"></i></button>
+        </form>
+        <p class="fb-chat-luu-y">AI có thể nhầm, giá và tồn kho chính xác xem tại trang sản phẩm.</p>
+    </section>
+</div>

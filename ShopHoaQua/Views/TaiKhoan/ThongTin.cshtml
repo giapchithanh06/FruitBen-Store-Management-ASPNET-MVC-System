@@ -1,0 +1,69 @@
+@model ShopHoaQua.Models.ThongTinTaiKhoanViewModel
+@{
+    ViewBag.TieuDeTrang = "Tài khoản của tôi";
+    ViewBag.Banner = "Tài khoản";
+    ViewBag.BannerTieuDe = "Tài khoản của tôi";
+}
+
+<div class="fb-tk">
+    @Html.Partial("_MenuTaiKhoan")
+
+    <div style="min-width: 0;">
+        <section class="fb-tk-so">
+            <a class="fb-card" href="@Url.Action("LichSu", "DonHang")"><i class="fas fa-receipt"></i><b>@Model.SoDon</b><span>Đơn hàng</span></a>
+            <div class="fb-card"><i class="fas fa-wallet"></i><b>@Model.TongChiTieu.ToString("#,##0")đ</b><span>Đã mua (đơn hoàn thành)</span></div>
+            <a class="fb-card" href="@Url.Action("YeuThich")"><i class="fas fa-heart"></i><b>@Model.SoYeuThich</b><span>Yêu thích</span></a>
+        </section>
+
+        <section class="fb-card fb-card-pad">
+            <div class="fb-box-head">
+                <div>
+                    <span class="fb-eyebrow"><i class="fas fa-user"></i> Hồ sơ</span>
+                    <h1 style="font-size: 1.5rem; margin: 10px 0 0;">Thông tin tài khoản</h1>
+                </div>
+                <span class="text-muted" style="font-size: .85rem;">Thành viên từ @Model.NgayDangKy.ToString("dd/MM/yyyy")</span>
+            </div>
+
+            @using (Html.BeginForm("ThongTin", "TaiKhoan", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="fb-field">
+                            @Html.LabelFor(m => m.HoTen)
+                            @Html.TextBoxFor(m => m.HoTen, new { @class = "fb-control", autocomplete = "name" })
+                            @Html.ValidationMessageFor(m => m.HoTen)
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="fb-field">
+                            @Html.LabelFor(m => m.SoDienThoai)
+                            @Html.TextBoxFor(m => m.SoDienThoai, new { @class = "fb-control", type = "tel", placeholder = "0901234567", autocomplete = "tel" })
+                            @Html.ValidationMessageFor(m => m.SoDienThoai)
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="fb-field">
+                            <label>Email đăng nhập</label>
+                            <input class="fb-control" value="@Model.Email" readonly />
+                            <small class="text-muted">
+                                @if (Model.LaTaiKhoanGoogle)
+                                {
+                                    <i class="fab fa-google"></i> @:Đã liên kết với tài khoản Google. Email không thể thay đổi.
+                                }
+                                else
+                                {
+                                    @:Email dùng để đăng nhập và nhận thông báo đơn hàng, không thể thay đổi.
+                                }
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap" style="gap: 10px;">
+                    <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-save"></i> Lưu thay đổi</button>
+                    <a class="fb-btn fb-btn-soft" href="@Url.Action("DoiMatKhau")"><i class="fas fa-key"></i> @(Model.LaTaiKhoanGoogle ? "Đặt mật khẩu" : "Đổi mật khẩu")</a>
+                </div>
+            }
+        </section>
+    </div>
+</div>

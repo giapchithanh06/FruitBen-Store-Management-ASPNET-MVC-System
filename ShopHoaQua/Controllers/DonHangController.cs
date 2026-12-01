@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Web.Mvc;
 using ShopHoaQua.Data;
 using ShopHoaQua.Helpers;
@@ -15,6 +16,8 @@ namespace ShopHoaQua.Controllers
         private ShopHoaQuaContext db = new ShopHoaQuaContext();
 
         private const string SESSION_DON_VUA_DAT = "DonHangVuaDat";
+        /// <summary>Danh sách đơn khách vãng lai đã tra cứu đúng (mã đơn + SĐT) trong phiên này.</summary>
+        private const string SESSION_DON_DA_TRA_CUU = "DonDaTraCuu";
 
         private GioHang LayGioHang()
         {
@@ -43,7 +46,7 @@ namespace ShopHoaQua.Controllers
                 }
                 item.GiaCu = sp.DangGiamGia ? sp.GiaCu : null;
             }
-            Session[GioHangController.SESSION_KEY] = gioHang;
+            GioHangHelper.Luu(Session, gioHang);
             return coThayDoi;
         }
 
@@ -174,6 +177,7 @@ namespace ShopHoaQua.Controllers
 
             // 2. TÍNH TIỀN Ở SERVER (không lấy số tiền nào từ form)
             var tinhTien = service.TinhTien(gioHang.TongTien, model.TinhThanh, model.MaGiamGia);
+            bool laQR = model.PhuongThucThanhToan == PhuongThucThanhToan.QR;
 
             var donHang = new DonHang
             {
@@ -187,7 +191,9 @@ namespace ShopHoaQua.Controllers
                 PhuongThucThanhToan = model.PhuongThucThanhToan,
                 TaiKhoanId = PhienDangNhap.LayTaiKhoanId(Session), // null nếu khách vãng lai
                 NgayDat = DateTime.Now,
-                TrangThai = TrangThaiDonHang.ChoXuLy,
+                // QR: chờ tiền về mới trừ kho và chuyển sang "Chờ xử lý"
+                TrangThai = laQR ? TrangThaiDonHang.ChoThanhToan : TrangThaiDonHang.ChoXuLy,
+                DaTruKho = !laQR,
                 TamTinh = tinhTien.TamTinh,
                 PhiVanChuyen = tinhTien.PhiVanChuyen,
                 GiamGia = tinhTien.GiamGia,
@@ -196,33 +202,21 @@ namespace ShopHoaQua.Controllers
                 ChiTietDonHangs = new List<ChiTietDonHang>()
             };
 
-            // 3. TRỪ KHO + TRỪ LƯỢT MÃ + LƯU ĐƠN TRONG CÙNG 1 TRANSACTION
+            foreach (var item in gioHang.Items)
+            {
+                donHang.ChiTietDonHangs.Add(new ChiTietDonHang
+                {
+                    SanPhamId = item.SanPhamId,
+                    SoLuong = item.SoLuong,
+                    DonGia = item.Gia
+                });
+            }
+
+            // 3. LƯU ĐƠN + TRỪ KHO (COD) + TRỪ LƯỢT MÃ TRONG CÙNG 1 TRANSACTION
             using (var giaoDich = db.Database.BeginTransaction())
             {
                 try
                 {
-                    foreach (var item in gioHang.Items)
-                    {
-                        int soDong = db.Database.ExecuteSqlCommand(
-                            "UPDATE SanPhams SET SoLuongTon = SoLuongTon - @p0 " +
-                            "WHERE SanPhamId = @p1 AND ConHang = 1 AND SoLuongTon >= @p0",
-                            item.SoLuong, item.SanPhamId);
-
-                        if (soDong == 0)
-                        {
-                            giaoDich.Rollback();
-                            TempData["ThongBaoLoi"] = $"Rất tiếc, sản phẩm {item.TenSanPham} vừa hết hàng. Vui lòng kiểm tra lại giỏ hàng.";
-                            return RedirectToAction("Index", "GioHang");
-                        }
-
-                        donHang.ChiTietDonHangs.Add(new ChiTietDonHang
-                        {
-                            SanPhamId = item.SanPhamId,
-                            SoLuong = item.SoLuong,
-                            DonGia = item.Gia
-                        });
-                    }
-
                     if (tinhTien.MaApDung != null)
                     {
                         int soDong = db.Database.ExecuteSqlCommand(
@@ -239,7 +233,22 @@ namespace ShopHoaQua.Controllers
                     }
 
                     db.DonHangs.Add(donHang);
-                    db.SaveChanges();
+                    db.SaveChanges(); // có DonHangId để ghi lịch sử kho
+
+                    if (!laQR)
+                    {
+                        foreach (var item in gioHang.Items)
+                        {
+                            if (!service.TruKho(item.SanPhamId, item.SoLuong, "Bán - đơn " + donHang.MaHienThi + " (COD)", "Khách đặt hàng", donHang.DonHangId))
+                            {
+                                giaoDich.Rollback();
+                                db.Entry(donHang).State = EntityState.Detached;
+                                TempData["ThongBaoLoi"] = $"Rất tiếc, sản phẩm {item.TenSanPham} vừa hết hàng. Vui lòng kiểm tra lại giỏ hàng.";
+                                return RedirectToAction("Index", "GioHang");
+                            }
+                        }
+                    }
+
                     giaoDich.Commit();
                 }
                 catch
@@ -249,18 +258,30 @@ namespace ShopHoaQua.Controllers
                 }
             }
 
-            Session[GioHangController.SESSION_KEY] = new GioHang();
+            GioHangHelper.Luu(Session, new GioHang());
             Session[SESSION_DON_VUA_DAT] = donHang.DonHangId;
+            ChoPhepXem(donHang.DonHangId);
+            EmailService.GuiDatHang(donHang.DonHangId);
 
             return RedirectToAction("DatHangThanhCong", new { id = donHang.DonHangId });
+        }
+
+        // ===================== QUYỀN XEM ĐƠN =====================
+
+        private void ChoPhepXem(int donHangId)
+        {
+            var ds = Session[SESSION_DON_DA_TRA_CUU] as HashSet<int> ?? new HashSet<int>();
+            ds.Add(donHangId);
+            Session[SESSION_DON_DA_TRA_CUU] = ds;
         }
 
         private bool DuocXemDon(DonHang donHang)
         {
             bool laDonVuaDat = Session[SESSION_DON_VUA_DAT] is int idVuaDat && idVuaDat == donHang.DonHangId;
+            bool daTraCuu = Session[SESSION_DON_DA_TRA_CUU] is HashSet<int> ds && ds.Contains(donHang.DonHangId);
             var taiKhoanId = PhienDangNhap.LayTaiKhoanId(Session);
             bool laChuDon = taiKhoanId != null && donHang.TaiKhoanId == taiKhoanId;
-            return laDonVuaDat || laChuDon;
+            return laDonVuaDat || daTraCuu || laChuDon;
         }
 
         private DonHang LayDonDayDu(int id)
@@ -285,14 +306,51 @@ namespace ShopHoaQua.Controllers
             return View(donHang);
         }
 
+        // GET: /DonHang/TraCuu - khách không đăng nhập tra cứu đơn bằng mã đơn + số điện thoại
+        public ActionResult TraCuu(string maDon)
+        {
+            ViewBag.MaDon = maDon;
+            return View();
+        }
+
+        // POST: /DonHang/TraCuu
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult TraCuu(string maDon, string soDienThoai)
+        {
+            ViewBag.MaDon = maDon;
+            ViewBag.SoDienThoai = soDienThoai;
+
+            var so = (maDon ?? "").Trim().ToUpperInvariant();
+            if (so.StartsWith("FB")) so = so.Substring(2);
+            int id;
+            var sdt = (soDienThoai ?? "").Trim().Replace(" ", "");
+
+            if (!int.TryParse(so, out id) || sdt.Length < 9)
+            {
+                ViewBag.Loi = "Vui lòng nhập đúng mã đơn (vd: FB00012) và số điện thoại đặt hàng.";
+                return View();
+            }
+
+            var dh = db.DonHangs.FirstOrDefault(d => d.DonHangId == id && d.SoDienThoai == sdt);
+            if (dh == null)
+            {
+                ViewBag.Loi = "Không tìm thấy đơn hàng khớp mã đơn và số điện thoại này.";
+                return View();
+            }
+
+            ChoPhepXem(dh.DonHangId);
+            return RedirectToAction("ChiTiet", new { id = dh.DonHangId });
+        }
+
         // GET: /DonHang/LichSu
         public ActionResult LichSu(string trangThai)
         {
             var taiKhoanId = PhienDangNhap.LayTaiKhoanId(Session);
             if (taiKhoanId == null)
             {
-                TempData["ThongBaoLoi"] = "Vui lòng đăng nhập để xem lịch sử đơn hàng.";
-                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action("LichSu") });
+                TempData["ThongBaoLoi"] = "Vui lòng đăng nhập để xem lịch sử đơn hàng, hoặc tra cứu bằng mã đơn.";
+                return RedirectToAction("TraCuu");
             }
 
             var query = db.DonHangs.Include(d => d.ChiTietDonHangs.Select(ct => ct.SanPham))
@@ -318,9 +376,40 @@ namespace ShopHoaQua.Controllers
             if (donHang == null || !DuocXemDon(donHang))
             {
                 TempData["ThongBaoLoi"] = "Không tìm thấy đơn hàng hoặc bạn không có quyền xem đơn này.";
-                return RedirectToAction("LichSu");
+                return PhienDangNhap.DaDangNhap(Session) ? RedirectToAction("LichSu") : RedirectToAction("TraCuu");
+            }
+
+            // Sản phẩm khách có thể đánh giá (đơn đã hoàn thành)
+            if (donHang.TrangThai == TrangThaiDonHang.HoanThanh && donHang.TaiKhoanId.HasValue)
+            {
+                var tk = donHang.TaiKhoanId.Value;
+                ViewBag.DaDanhGia = db.DanhGias.Where(d => d.TaiKhoanId == tk).Select(d => d.SanPhamId).ToList();
             }
             return View(donHang);
+        }
+
+        // GET: /DonHang/KiemTraThanhToan/id
+        // Trang QR gọi vài giây/lần: server hỏi SePay giao dịch mới rồi trả về đơn đã thanh toán chưa.
+        [HttpGet]
+        public async Task<JsonResult> KiemTraThanhToan(int id)
+        {
+            var dh = db.DonHangs.AsNoTracking().FirstOrDefault(d => d.DonHangId == id);
+            if (dh == null || !DuocXemDon(dh))
+                return Json(new { ok = false }, JsonRequestBehavior.AllowGet);
+
+            if (dh.DangChoChuyenKhoan && CauHinh.CoSePay)
+            {
+                await SePayService.KiemTraGiaoDichMoiAsync();
+                dh = db.DonHangs.AsNoTracking().First(d => d.DonHangId == id);
+            }
+
+            return Json(new
+            {
+                ok = true,
+                daThanhToan = dh.DaThanhToan,
+                trangThai = dh.TrangThai,
+                tuDong = CauHinh.CoSePay
+            }, JsonRequestBehavior.AllowGet);
         }
 
         // POST: /DonHang/HuyDon/id
@@ -328,22 +417,23 @@ namespace ShopHoaQua.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult HuyDon(int id)
         {
-            var donHang = db.DonHangs.Find(id);
+            var donHang = db.DonHangs.AsNoTracking().FirstOrDefault(d => d.DonHangId == id);
             if (donHang == null || !DuocXemDon(donHang))
             {
                 TempData["ThongBaoLoi"] = "Không tìm thấy đơn hàng.";
                 return RedirectToAction("LichSu");
             }
 
-            if (donHang.TrangThai != TrangThaiDonHang.ChoXuLy)
+            if (donHang.TrangThai != TrangThaiDonHang.ChoXuLy && donHang.TrangThai != TrangThaiDonHang.ChoThanhToan)
             {
                 TempData["ThongBaoLoi"] = "Đơn đã được cửa hàng xử lý nên không thể tự huỷ. Vui lòng liên hệ FruitBen để được hỗ trợ.";
                 return RedirectToAction("ChiTiet", new { id });
             }
 
-            var loi = new DonHangService(db).HuyDon(id);
+            var loi = new DonHangService(db).HuyDon(id, "Khách hàng", "Khách huỷ đơn");
             if (loi != null) TempData["ThongBaoLoi"] = loi;
-            else TempData["ThongBaoThanhCong"] = $"Đã huỷ đơn {donHang.MaHienThi}.";
+            else TempData["ThongBaoThanhCong"] = $"Đã huỷ đơn {donHang.MaHienThi}."
+                    + (donHang.DaThanhToan ? " FruitBen sẽ liên hệ để hoàn tiền cho bạn." : "");
 
             return RedirectToAction("ChiTiet", new { id });
         }

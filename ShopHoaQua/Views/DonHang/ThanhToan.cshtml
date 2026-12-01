@@ -128,7 +128,7 @@
                 <label class="fb-pay-option @(laQR ? "checked" : "")" for="ttQR">
                     @Html.RadioButtonFor(m => m.PhuongThucThanhToan, PhuongThucThanhToan.QR, new { id = "ttQR" })
                     <span class="ico"><i class="fas fa-qrcode"></i></span>
-                    <span><strong>Chuyển khoản bằng mã QR</strong><small>Quét bằng app ngân hàng hoặc ví điện tử; mã QR có sẵn số tiền, hiện ngay sau khi đặt</small></span>
+                    <span><strong>Chuyển khoản bằng mã QR</strong><small>Quét bằng app ngân hàng; mã QR có sẵn số tiền, đơn tự xác nhận ngay khi tiền về (giữ đơn @ShopHoaQua.Services.QrThanhToan.SO_PHUT_HIEU_LUC phút)</small></span>
                 </label>
                 @Html.ValidationMessageFor(m => m.PhuongThucThanhToan)
             </section>

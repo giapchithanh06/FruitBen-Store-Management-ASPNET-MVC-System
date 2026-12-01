@@ -1,0 +1,45 @@
+@model ShopHoaQua.Models.QuenMatKhauViewModel
+@{
+    ViewBag.TieuDeTrang = "Quên mật khẩu";
+    ViewBag.Banner = "Khôi phục tài khoản";
+    ViewBag.BannerTieuDe = "Quên mật khẩu";
+    bool daGui = ViewBag.DaGui ?? false;
+    var linkDemo = ViewBag.LinkDemo as string;
+}
+
+<section class="fb-card fb-card-pad mx-auto" style="max-width: 520px;">
+    <span class="fb-eyebrow"><i class="fas fa-unlock-alt"></i> Quên mật khẩu</span>
+    <h1 style="font-size: 1.6rem; margin: 10px 0 6px;">Đặt lại mật khẩu</h1>
+
+    @if (daGui)
+    {
+        <div class="fb-note-box" style="background: var(--fb-green-soft); border-left-color: var(--fb-green); color: var(--fb-green-dark);">
+            <i class="fas fa-paper-plane"></i> Nếu <b>@Model.Email</b> đã đăng ký tại FruitBen, chúng tôi vừa gửi link đặt lại mật khẩu (hiệu lực 1 giờ). Hãy kiểm tra cả hộp thư Spam nhé.
+        </div>
+        if (linkDemo != null)
+        {
+            <div class="fb-note-box mt-3">
+                <b><i class="fas fa-flask"></i> Chế độ chạy thử trên máy:</b> chưa cấu hình email (Smtp_User / Smtp_Password trong Web.config) nên link được hiện ở đây.<br />
+                <a href="@linkDemo" style="word-break: break-all;">@linkDemo</a>
+            </div>
+        }
+        <a class="fb-btn fb-btn-soft mt-3" href="@Url.Action("DangNhap")"><i class="fas fa-arrow-left"></i> Quay lại đăng nhập</a>
+    }
+    else
+    {
+        <p class="text-muted">Nhập email đã đăng ký, FruitBen sẽ gửi cho bạn link để đặt mật khẩu mới.</p>
+        using (Html.BeginForm("QuenMatKhau", "TaiKhoan", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="fb-field">
+                @Html.LabelFor(m => m.Email)
+                <div class="fb-input-icon"><i class="far fa-envelope"></i>
+                    @Html.TextBoxFor(m => m.Email, new { @class = "fb-control", type = "email", placeholder = "ban@gmail.com", autocomplete = "email", autofocus = "autofocus" })
+                </div>
+                @Html.ValidationMessageFor(m => m.Email)
+            </div>
+            <button type="submit" class="fb-btn fb-btn-grad fb-btn-block"><i class="fas fa-paper-plane"></i> Gửi link đặt lại</button>
+            <p class="text-center mt-3 mb-0"><a href="@Url.Action("DangNhap")">Nhớ ra rồi? Đăng nhập</a></p>
+        }
+    }
+</section>

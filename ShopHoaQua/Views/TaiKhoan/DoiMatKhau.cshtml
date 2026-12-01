@@ -1,0 +1,60 @@
+@model ShopHoaQua.Models.DoiMatKhauViewModel
+@{
+    ViewBag.TieuDeTrang = "Đổi mật khẩu";
+    ViewBag.Banner = "Tài khoản";
+    ViewBag.BannerTieuDe = "Đổi mật khẩu";
+    bool laGoogle = ViewBag.LaGoogle ?? false;
+}
+
+<div class="fb-tk">
+    @Html.Partial("_MenuTaiKhoan")
+
+    <section class="fb-card fb-card-pad" style="min-width: 0;">
+        <span class="fb-eyebrow"><i class="fas fa-key"></i> Bảo mật</span>
+        <h1 style="font-size: 1.5rem; margin: 10px 0 6px;">@(laGoogle ? "Đặt mật khẩu" : "Đổi mật khẩu")</h1>
+        <p class="text-muted">
+            @if (laGoogle)
+            {
+                @:Tài khoản đăng nhập bằng Google. Đặt thêm mật khẩu nếu bạn muốn đăng nhập bằng email + mật khẩu.
+            }
+            else
+            {
+                @:Sau khi đổi, các thiết bị khác đang "ghi nhớ đăng nhập" sẽ phải đăng nhập lại.
+            }
+        </p>
+
+        @using (Html.BeginForm("DoiMatKhau", "TaiKhoan", FormMethod.Post, new { style = "max-width: 460px;" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true, "", new { @class = "fb-error mb-3" })
+
+            if (!laGoogle)
+            {
+                <div class="fb-field">
+                    @Html.LabelFor(m => m.MatKhauCu)
+                    <div class="fb-input-icon" style="position: relative;"><i class="fas fa-lock"></i>
+                        @Html.PasswordFor(m => m.MatKhauCu, new { @class = "fb-control", autocomplete = "current-password" })
+                        <button type="button" class="fb-pass-toggle" data-toggle-pass="MatKhauCu" aria-label="Hiện mật khẩu"><i class="far fa-eye"></i></button>
+                    </div>
+                    @Html.ValidationMessageFor(m => m.MatKhauCu)
+                </div>
+            }
+            <div class="fb-field">
+                @Html.LabelFor(m => m.MatKhauMoi)
+                <div class="fb-input-icon" style="position: relative;"><i class="fas fa-lock"></i>
+                    @Html.PasswordFor(m => m.MatKhauMoi, new { @class = "fb-control", autocomplete = "new-password", data_strength = "true" })
+                    <button type="button" class="fb-pass-toggle" data-toggle-pass="MatKhauMoi" aria-label="Hiện mật khẩu"><i class="far fa-eye"></i></button>
+                </div>
+                @Html.ValidationMessageFor(m => m.MatKhauMoi)
+            </div>
+            <div class="fb-field">
+                @Html.LabelFor(m => m.XacNhanMatKhau)
+                <div class="fb-input-icon"><i class="fas fa-lock"></i>
+                    @Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "fb-control", autocomplete = "new-password" })
+                </div>
+                @Html.ValidationMessageFor(m => m.XacNhanMatKhau)
+            </div>
+            <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-save"></i> Lưu mật khẩu</button>
+        }
+    </section>
+</div>

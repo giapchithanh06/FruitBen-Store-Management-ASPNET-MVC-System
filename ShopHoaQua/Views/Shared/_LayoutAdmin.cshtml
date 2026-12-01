@@ -3,6 +3,8 @@
     var hoTen = Session["HoTen"] as string ?? "Quản trị viên";
     var chuCai = string.IsNullOrEmpty(hoTen) ? "A" : hoTen.Trim().Substring(0, 1).ToUpper();
     var soDonCho = Html.Action("DemDonChoXuLy", "QuanTri").ToString();
+    var soLienHe = Html.Action("DemChuaXuLy", "LienHeAdmin").ToString();
+    var action = (ViewContext.RouteData.Values["action"] ?? "").ToString();
     Func<string, string> navActive = c => string.Equals(c, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <!DOCTYPE html>
@@ -19,6 +21,7 @@
     <link rel="stylesheet" href="~/assets/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/assets/css/site.css" />
     <link rel="stylesheet" href="~/assets/css/admin.css" />
+    <link rel="stylesheet" href="@Url.Content("~/assets/css/tinhnang.css")?v=2" />
     @RenderSection("styles", required: false)
 </head>
 <body class="ad-body">
@@ -43,10 +46,20 @@
                         <span class="ad-count" title="Đơn chờ xử lý">@soDonCho</span>
                     }
                 </a>
-                <a class="@navActive("SanPhamAdmin")" href="@Url.Action("Index", "SanPhamAdmin")"><i class="fas fa-box-open"></i> Sản phẩm</a>
+                <a class="@navActive("GiaoDichAdmin")" href="@Url.Action("Index", "GiaoDichAdmin")"><i class="fas fa-university"></i> Giao dịch QR</a>
+                <a class="@(controller == "SanPhamAdmin" && action != "LichSuKho" ? "active" : "")" href="@Url.Action("Index", "SanPhamAdmin")"><i class="fas fa-box-open"></i> Sản phẩm</a>
+                <a class="@(action == "LichSuKho" ? "active" : "")" href="@Url.Action("LichSuKho", "SanPhamAdmin")"><i class="fas fa-history"></i> Lịch sử kho</a>
                 <a class="@navActive("MaGiamGiaAdmin")" href="@Url.Action("Index", "MaGiamGiaAdmin")"><i class="fas fa-ticket-alt"></i> Mã giảm giá</a>
                 <a class="@navActive("KhachHangAdmin")" href="@Url.Action("Index", "KhachHangAdmin")"><i class="fas fa-users"></i> Khách hàng</a>
-                <div class="ad-nav-label">Nội dung</div>
+                <div class="ad-nav-label">Chăm sóc & nội dung</div>
+                <a class="@navActive("LienHeAdmin")" href="@Url.Action("Index", "LienHeAdmin")">
+                    <i class="fas fa-envelope"></i> Liên hệ
+                    @if (!string.IsNullOrEmpty(soLienHe))
+                    {
+                        <span class="ad-count" title="Liên hệ chưa xử lý">@soLienHe</span>
+                    }
+                </a>
+                <a class="@navActive("DanhGiaAdmin")" href="@Url.Action("Index", "DanhGiaAdmin")"><i class="fas fa-star"></i> Đánh giá</a>
                 <a class="@navActive("TinTucAdmin")" href="@Url.Action("Index", "TinTucAdmin")"><i class="far fa-newspaper"></i> Tin tức</a>
             </nav>
 

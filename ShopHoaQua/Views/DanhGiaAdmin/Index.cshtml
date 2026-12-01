@@ -1,0 +1,76 @@
+@model List<ShopHoaQua.Models.DanhGia>
+@{
+    ViewBag.TieuDeTrang = "Đánh giá";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    int? soSao = ViewBag.SoSao;
+    var loc = ViewBag.Loc as string;
+    double trungBinh = ViewBag.TrungBinh;
+}
+
+<div class="ad-head">
+    <div>
+        <span class="fb-eyebrow">Nội dung</span>
+        <h1>Đánh giá sản phẩm</h1>
+        <p>@ViewBag.TongSo đánh giá · trung bình <b>@trungBinh.ToString("0.0")</b> <i class="fas fa-star" style="color: var(--fb-yellow);"></i>. Chỉ khách đã nhận hàng mới đánh giá được.</p>
+    </div>
+</div>
+
+<section class="ad-panel">
+    <div class="ad-tabs">
+        <a class="fb-chip @(!soSao.HasValue && loc != "an" ? "active" : "")" href="@Url.Action("Index")">Tất cả</a>
+        @for (int s = 5; s >= 1; s--)
+        {
+            <a class="fb-chip @(soSao == s ? "active" : "")" href="@Url.Action("Index", new { soSao = s })">@s <i class="fas fa-star" style="color: var(--fb-yellow);"></i></a>
+        }
+        <a class="fb-chip @(loc == "an" ? "active" : "")" href="@Url.Action("Index", new { loc = "an" })"><i class="fas fa-eye-slash"></i> Đang ẩn</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="ad-empty">Chưa có đánh giá nào.</div>
+    }
+    else
+    {
+        <div class="ad-table-wrap">
+            <table class="ad-table">
+                <thead><tr><th>Sản phẩm</th><th>Khách hàng</th><th>Đánh giá</th><th>Ngày</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var dg in Model)
+                    {
+                        <tr style="@(dg.BiAn ? "opacity: .55;" : "")">
+                            <td>
+                                <div class="ad-sp">
+                                    <img src="~/assets/img/products/@(dg.SanPham != null ? dg.SanPham.HinhAnh : "")" alt="" />
+                                    <div><b><a href="@Url.SanPham(dg.SanPhamId, dg.SanPham != null ? dg.SanPham.TenSanPham : "")#danh-gia" target="_blank">@(dg.SanPham != null ? dg.SanPham.TenSanPham : "#" + dg.SanPhamId)</a></b></div>
+                                </div>
+                            </td>
+                            <td>@(dg.TaiKhoan != null ? dg.TaiKhoan.HoTen : "")<br /><small class="text-muted">@(dg.TaiKhoan != null ? dg.TaiKhoan.Email : "")</small></td>
+                            <td style="max-width: 360px;">
+                                <span class="fb-sao" aria-label="@dg.SoSao sao">@for (int s = 1; s <= 5; s++) {<i class="@(s <= dg.SoSao ? "fas" : "far") fa-star"></i>}</span>
+                                @if (!string.IsNullOrWhiteSpace(dg.NoiDung))
+                                {
+                                    <div style="white-space: pre-line;">@dg.NoiDung</div>
+                                }
+                            </td>
+                            <td><small>@dg.NgayTao.ToString("dd/MM/yyyy")</small></td>
+                            <td>
+                                <div class="ad-actions">
+                                    @using (Html.BeginForm("AnHien", "DanhGiaAdmin", new { id = dg.DanhGiaId }, FormMethod.Post, new { @class = "m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="ad-icon-btn" title="@(dg.BiAn ? "Hiện lại" : "Ẩn")" aria-label="@(dg.BiAn ? "Hiện lại" : "Ẩn") đánh giá"><i class="fas @(dg.BiAn ? "fa-eye" : "fa-eye-slash")"></i></button>
+                                    }
+                                    @using (Html.BeginForm("Xoa", "DanhGiaAdmin", new { id = dg.DanhGiaId }, FormMethod.Post, new { @class = "m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="ad-icon-btn" title="Xoá" aria-label="Xoá đánh giá" onclick="return confirm('Xoá đánh giá này?');"><i class="fas fa-trash"></i></button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using ShopHoaQua.Data;
+using ShopHoaQua.Helpers;
 using ShopHoaQua.Models;
 
 namespace ShopHoaQua.Controllers
@@ -130,8 +132,135 @@ namespace ShopHoaQua.Controllers
                 .Where(ct => ct.SanPhamId == id && ct.DonHang.TrangThai != TrangThaiDonHang.DaHuy)
                 .Sum(ct => (int?)ct.SoLuong) ?? 0;
 
+            // ----- Đánh giá -----
+            var danhGia = db.DanhGias.Include(d => d.TaiKhoan)
+                .Where(d => d.SanPhamId == id && !d.BiAn)
+                .OrderByDescending(d => d.NgayTao).ToList();
+            ViewBag.DanhGia = danhGia;
+
+            var taiKhoanId = PhienDangNhap.LayTaiKhoanId(Session);
+            if (taiKhoanId != null)
+            {
+                var tk = taiKhoanId.Value;
+                ViewBag.DaYeuThich = db.YeuThichs.Any(y => y.TaiKhoanId == tk && y.SanPhamId == id);
+                ViewBag.DuocDanhGia = DaMuaVaNhanHang(tk, id);
+                ViewBag.DanhGiaCuaToi = db.DanhGias.FirstOrDefault(d => d.TaiKhoanId == tk && d.SanPhamId == id);
+            }
+
+            // ----- Sản phẩm vừa xem (lưu id trong cookie, tối đa 8) -----
+            var vuaXem = DocVuaXem().Where(x => x != id).ToList();
+            ViewBag.VuaXem = vuaXem.Any()
+                ? db.SanPhams.Where(x => vuaXem.Contains(x.SanPhamId) && x.ConHang).ToList()
+                    .OrderBy(x => vuaXem.IndexOf(x.SanPhamId)).Take(4).ToList()
+                : new List<SanPham>();
+            GhiVuaXem(new[] { id }.Concat(vuaXem).Take(8));
+
+            // ----- Chia sẻ Facebook/Zalo (Open Graph) -----
+            ViewBag.MoTaTrang = string.IsNullOrWhiteSpace(sp.MoTa)
+                ? $"{sp.TenSanPham} - {sp.Gia:#,##0}đ/kg tại FruitBen"
+                : (sp.MoTa.Length > 160 ? sp.MoTa.Substring(0, 157) + "..." : sp.MoTa);
+            ViewBag.AnhChiaSe = "~/assets/img/products/" + sp.HinhAnh;
+
             ViewBag.TieuDeTrang = sp.TenSanPham;
             return View(sp);
+        }
+
+        private bool DaMuaVaNhanHang(int taiKhoanId, int sanPhamId)
+        {
+            return db.ChiTietDonHangs.Any(ct => ct.SanPhamId == sanPhamId
+                                                && ct.DonHang.TaiKhoanId == taiKhoanId
+                                                && ct.DonHang.TrangThai == TrangThaiDonHang.HoanThanh);
+        }
+
+        private const string COOKIE_VUA_XEM = "FruitBen.VuaXem";
+
+        private List<int> DocVuaXem()
+        {
+            var c = Request.Cookies[COOKIE_VUA_XEM];
+            if (c == null || string.IsNullOrEmpty(c.Value)) return new List<int>();
+            return c.Value.Split('.').Select(s => { int v; return int.TryParse(s, out v) ? v : 0; })
+                    .Where(v => v > 0).Distinct().ToList();
+        }
+
+        private void GhiVuaXem(IEnumerable<int> ds)
+        {
+            Response.Cookies.Add(new HttpCookie(COOKIE_VUA_XEM, string.Join(".", ds))
+            {
+                Expires = DateTime.Now.AddDays(30),
+                HttpOnly = true
+            });
+        }
+
+        // POST: /SanPham/DanhGia - chỉ khách đã nhận hàng mới gửi được, gửi lại thì cập nhật đánh giá cũ
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ValidateInput(false)] // cho phép gõ "<3", nội dung luôn được mã hoá HTML khi hiển thị nên vẫn an toàn
+        public ActionResult DanhGia(int sanPhamId, int soSao, string noiDung)
+        {
+            var sp = db.SanPhams.Find(sanPhamId);
+            if (sp == null) return HttpNotFound();
+            var quayLai = Url.SanPham(sp.SanPhamId, sp.TenSanPham) + "#danh-gia";
+
+            var taiKhoanId = PhienDangNhap.LayTaiKhoanId(Session);
+            if (taiKhoanId == null)
+            {
+                TempData["ThongBaoLoi"] = "Vui lòng đăng nhập để đánh giá sản phẩm.";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = quayLai });
+            }
+            if (!DaMuaVaNhanHang(taiKhoanId.Value, sanPhamId))
+            {
+                TempData["ThongBaoLoi"] = "Bạn chỉ có thể đánh giá sản phẩm đã mua và nhận hàng thành công.";
+                return Redirect(quayLai);
+            }
+            if (soSao < 1 || soSao > 5)
+            {
+                TempData["ThongBaoLoi"] = "Vui lòng chọn số sao từ 1 đến 5.";
+                return Redirect(quayLai);
+            }
+
+            noiDung = (noiDung ?? "").Trim();
+            if (noiDung.Length > 1000) noiDung = noiDung.Substring(0, 1000);
+
+            var tk = taiKhoanId.Value;
+            var dg = db.DanhGias.FirstOrDefault(d => d.TaiKhoanId == tk && d.SanPhamId == sanPhamId);
+            if (dg == null)
+            {
+                db.DanhGias.Add(new Models.DanhGia { SanPhamId = sanPhamId, TaiKhoanId = tk, SoSao = soSao, NoiDung = noiDung, NgayTao = DateTime.Now });
+                TempData["ThongBaoThanhCong"] = "Cảm ơn bạn đã đánh giá sản phẩm!";
+            }
+            else
+            {
+                dg.SoSao = soSao;
+                dg.NoiDung = noiDung;
+                dg.NgayTao = DateTime.Now;
+                TempData["ThongBaoThanhCong"] = "Đã cập nhật đánh giá của bạn.";
+            }
+            db.SaveChanges();
+            return Redirect(quayLai);
+        }
+
+        // GET: /SanPham/GoiY?q=dau - gợi ý khi gõ ô tìm kiếm
+        [HttpGet]
+        public JsonResult GoiY(string q)
+        {
+            q = (q ?? "").Trim();
+            if (q.Length < 1) return Json(new object[0], JsonRequestBehavior.AllowGet);
+
+            var ds = db.SanPhams
+                .Where(sp => sp.ConHang && (sp.TenSanPham.Contains(q) || sp.Loai.Contains(q)))
+                .OrderByDescending(sp => sp.TenSanPham.StartsWith(q))
+                .ThenBy(sp => sp.TenSanPham)
+                .Take(6).ToList()
+                .Select(sp => new
+                {
+                    ten = sp.TenSanPham,
+                    gia = sp.Gia,
+                    giaCu = sp.DangGiamGia ? sp.GiaCu : null,
+                    het = sp.SoLuongTon <= 0,
+                    anh = Url.Content("~/assets/img/products/" + sp.HinhAnh),
+                    url = Url.SanPham(sp.SanPhamId, sp.TenSanPham)
+                });
+            return Json(ds, JsonRequestBehavior.AllowGet);
         }
 
         // GET: /SanPham/TimKiem?tuKhoa=dâu  

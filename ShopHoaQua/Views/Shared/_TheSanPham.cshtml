@@ -5,7 +5,7 @@
 *@
 @{
     var hetHang = Model.SoLuongTon <= 0;
-    var linkChiTiet = Url.Action("ChiTiet", "SanPham", new { id = Model.SanPhamId });
+    var linkChiTiet = Url.SanPham(Model.SanPhamId, Model.TenSanPham);
 }
 <article class="fb-product">
     <a class="fb-product-img" href="@linkChiTiet" aria-label="@Model.TenSanPham">

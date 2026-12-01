@@ -1,0 +1,28 @@
+@* Partial View: menu bên trái các trang "Tài khoản của tôi" *@
+@{
+    var action = (ViewContext.RouteData.Values["action"] ?? "").ToString();
+    var controller = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
+    Func<string, string, string> hien = (c, a) => c == controller && a == action ? "active" : "";
+    var anh = Session[ShopHoaQua.Helpers.PhienDangNhap.KEY_ANH] as string;
+    var ten = Session["HoTen"] as string ?? "";
+}
+<aside class="fb-card fb-tk-menu">
+    <div class="fb-tk-nguoi">
+        @if (!string.IsNullOrEmpty(anh))
+        {
+            <img src="@anh" alt="" referrerpolicy="no-referrer" />
+        }
+        else
+        {
+            <span class="fb-avatar">@(ten.Length > 0 ? ten.Trim().Substring(0, 1).ToUpper() : "?")</span>
+        }
+        <b>@ten</b>
+    </div>
+    <nav>
+        <a class="@hien("TaiKhoan", "ThongTin")" href="@Url.Action("ThongTin", "TaiKhoan")"><i class="fas fa-id-card"></i> Thông tin tài khoản</a>
+        <a class="@hien("DonHang", "LichSu")" href="@Url.Action("LichSu", "DonHang")"><i class="fas fa-receipt"></i> Đơn hàng của tôi</a>
+        <a class="@hien("TaiKhoan", "YeuThich")" href="@Url.Action("YeuThich", "TaiKhoan")"><i class="fas fa-heart"></i> Sản phẩm yêu thích</a>
+        <a class="@hien("TaiKhoan", "DoiMatKhau")" href="@Url.Action("DoiMatKhau", "TaiKhoan")"><i class="fas fa-key"></i> Đổi mật khẩu</a>
+        <a href="@Url.Action("DangXuat", "TaiKhoan")" data-toggle="modal" data-target="#modalDangXuat" class="text-danger"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
+    </nav>
+</aside>
