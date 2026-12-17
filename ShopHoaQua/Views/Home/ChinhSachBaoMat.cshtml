@@ -1,0 +1,55 @@
+@{
+    ViewBag.TieuDeTrang = "Chính sách quyền riêng tư";
+    ViewBag.MoTaTrang = "Chính sách quyền riêng tư và hướng dẫn xoá dữ liệu của FruitBen.";
+}
+
+<section class="fb-card fb-page-head">
+    <div>
+        <span class="fb-eyebrow"><i class="fas fa-user-shield"></i> Chính sách</span>
+        <h1>Quyền riêng tư & dữ liệu cá nhân</h1>
+        <p>FruitBen chỉ thu thập thông tin cần thiết để giao hàng và chăm sóc khách hàng, không bán dữ liệu của bạn cho bên thứ ba.</p>
+    </div>
+</section>
+
+<section class="fb-card fb-card-pad mt-4">
+    <div class="fb-prose">
+        <h2>1. Thông tin chúng tôi thu thập</h2>
+        <ul>
+            <li><b>Khi đăng ký / đặt hàng:</b> họ tên, email, số điện thoại, địa chỉ giao hàng, ghi chú đơn hàng.</li>
+            <li><b>Khi đăng nhập bằng Google hoặc Facebook:</b> mã định danh tài khoản, họ tên, email (nếu bạn cho phép) và ảnh đại diện. FruitBen không nhận mật khẩu Google/Facebook của bạn.</li>
+            <li><b>Khi sử dụng website:</b> giỏ hàng, sản phẩm yêu thích, sản phẩm vừa xem, đánh giá và nội dung chat với trợ lý AI.</li>
+        </ul>
+
+        <h2>2. Mục đích sử dụng</h2>
+        <ul>
+            <li>Xử lý và giao đơn hàng, xác nhận thanh toán, hỗ trợ đổi trả.</li>
+            <li>Lưu giỏ hàng, lịch sử đơn và tuỳ chọn để bạn mua sắm thuận tiện hơn.</li>
+            <li>Trả lời liên hệ và câu hỏi của bạn.</li>
+        </ul>
+
+        <h2>3. Chia sẻ thông tin</h2>
+        <p>FruitBen không bán hay cho thuê dữ liệu cá nhân. Thông tin chỉ được chia sẻ ở mức cần thiết với:</p>
+        <ul>
+            <li>Đơn vị giao hàng (họ tên, số điện thoại, địa chỉ nhận).</li>
+            <li>Dịch vụ đối soát chuyển khoản (chỉ nội dung và số tiền giao dịch, không có thông tin tài khoản của bạn).</li>
+            <li>Dịch vụ trí tuệ nhân tạo để trả lời câu hỏi trong khung chat (chỉ nội dung bạn gõ vào khung chat).</li>
+        </ul>
+
+        <h2>4. Lưu trữ và bảo mật</h2>
+        <p>Mật khẩu được mã hoá một chiều (PBKDF2), không ai đọc được, kể cả quản trị viên. Dữ liệu được lưu trên máy chủ của FruitBen và chỉ quản trị viên được quyền truy cập.</p>
+
+        <h2 id="xoa-du-lieu">5. Hướng dẫn xoá dữ liệu</h2>
+        <p>Bạn có quyền yêu cầu xoá toàn bộ dữ liệu cá nhân của mình, bao gồm dữ liệu nhận được khi đăng nhập bằng Google hoặc Facebook:</p>
+        <ol>
+            <li>Gửi yêu cầu qua <a href="@Url.Action("Index", "LienHe")">trang Liên hệ</a> với chủ đề <b>"Xoá dữ liệu"</b>, hoặc email <b>fruitben@gmail.com</b>, ghi rõ email / tên tài khoản cần xoá.</li>
+            <li>FruitBen xác minh bạn là chủ tài khoản và xoá dữ liệu trong vòng <b>7 ngày làm việc</b>.</li>
+            <li>Thông tin trên các đơn hàng đã hoàn tất có thể được giữ lại ở dạng tối thiểu theo quy định kế toán, thuế.</li>
+        </ol>
+        <p><b>Gỡ quyền truy cập của FruitBen trên Facebook:</b> vào Facebook → <i>Cài đặt & quyền riêng tư → Cài đặt → Ứng dụng và trang web</i> → chọn FruitBen → <i>Gỡ</i>. Sau đó gửi yêu cầu xoá như trên.</p>
+        <p><b>Gỡ quyền trên Google:</b> vào <i>myaccount.google.com → Bảo mật → Kết nối của bên thứ ba</i> → chọn FruitBen → <i>Xoá</i>.</p>
+
+        <h2>6. Liên hệ</h2>
+        <p>FruitBen · 140 Lê Trọng Tấn, Phường Tây Thạnh, TP. Hồ Chí Minh · Hotline 1900 1234 · fruitben@gmail.com</p>
+        <p class="text-muted">Cập nhật lần cuối: @DateTime.Today.ToString("dd/MM/yyyy") · Đồ án Lập trình Web – Nhóm 10.</p>
+    </div>
+</section>

@@ -9,6 +9,12 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
 }
 .fb-btn-google:hover { background: #f8f9fa; color: #202124; border-color: #c6c9cc; box-shadow: 0 1px 3px rgba(60, 64, 67, .15); }
+.fb-btn-facebook {
+  background: #1877F2; color: #fff; border: 1px solid #1877F2; font-weight: 700; margin-top: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+}
+.fb-btn-facebook:hover { background: #166FE5; color: #fff; }
+.fb-btn-facebook i { font-size: 1.15rem; }
 
 /* ---------- Trạng thái "Chờ thanh toán" ---------- */
 .fb-status.cho-tien { background: var(--fb-yellow-soft); color: #9a6b00; }

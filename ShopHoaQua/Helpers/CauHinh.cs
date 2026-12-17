@@ -39,6 +39,19 @@ namespace ShopHoaQua.Helpers
         public static string GoogleClientSecret => Doc("Google_ClientSecret");
         public static bool CoGoogle => GoogleClientId.Length > 0 && GoogleClientSecret.Length > 0;
 
+        // ----- Facebook -----
+        public static string FacebookAppId => Doc("Facebook_AppId");
+        public static string FacebookAppSecret => Doc("Facebook_AppSecret");
+        public static string FacebookApiVersion => Doc("Facebook_ApiVersion", "v27.0");
+        /// <summary>Facebook (chế độ Live) chỉ chấp nhận địa chỉ quay về https → dùng cổng SSL của IIS Express.</summary>
+        public static string FacebookRedirectUri => Doc("Facebook_RedirectUri", "https://localhost:44300/TaiKhoan/FacebookCallback");
+        public static bool CoFacebook => FacebookAppId.Length > 0 && FacebookAppSecret.Length > 0;
+
+        /// <summary>Email giả cho tài khoản Facebook không có email (đăng ký Facebook bằng số điện thoại).</summary>
+        public const string DUOI_EMAIL_FACEBOOK = "@facebook.khong-co-email.invalid";
+        public static bool LaEmailGia(string email) =>
+            email != null && email.EndsWith(DUOI_EMAIL_FACEBOOK, System.StringComparison.OrdinalIgnoreCase);
+
         // ----- SePay -----
         public static string SePayApiToken => Doc("SePay_ApiToken");
         public static string SePayWebhookApiKey => Doc("SePay_WebhookApiKey");

@@ -92,6 +92,12 @@ namespace ShopHoaQua.Controllers
             return View();
         }
 
+        // GET: /Home/ChinhSachBaoMat - chính sách quyền riêng tư + hướng dẫn xoá dữ liệu (Facebook/Google yêu cầu)
+        public ActionResult ChinhSachBaoMat()
+        {
+            return View();
+        }
+
         // GET: /Home/Trang404
         public ActionResult Trang404()
         {

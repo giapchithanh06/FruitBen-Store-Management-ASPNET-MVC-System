@@ -13,7 +13,7 @@
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
-    <IISExpressSSLPort />
+    <IISExpressSSLPort>44300</IISExpressSSLPort>
     <IISExpressAnonymousAuthentication />
     <IISExpressWindowsAuthentication />
     <IISExpressUseClassicPipelineMode />
@@ -229,10 +229,6 @@
     <Content Include="assets\img\1.jpg" />
     <Content Include="assets\img\a.jpg" />
     <Content Include="assets\img\abt.jpg" />
-    <Content Include="assets\img\avaters\avatar1.jpg" />
-    <Content Include="assets\img\avaters\avatar2.jpg" />
-    <Content Include="assets\img\avaters\avatar3.jpg" />
-    <Content Include="assets\img\avaters\avatar4.jpg" />
     <Content Include="assets\img\banner.jpg" />
     <Content Include="assets\img\banner2.jpg" />
     <Content Include="assets\img\breadcrumb-bg.jpg" />
@@ -309,10 +305,6 @@
     <Content Include="assets\img\products\vai-thieu.jpg" />
     <Content Include="assets\img\products\viet-quat-uc.jpg" />
     <Content Include="assets\img\products\xoai-cat.jpg" />
-    <Content Include="assets\img\team\team-1.jpg" />
-    <Content Include="assets\img\team\team-2.jpg" />
-    <Content Include="assets\img\team\team-3.jpg" />
-    <Content Include="assets\img\team\team-4.jpg" />
     <Content Include="assets\js\dangkynhantin.js" />
     <Content Include="assets\js\jquery.validate.min.js" />
     <Content Include="assets\js\jquery.validate.messages_vi.min.js" />
@@ -389,6 +381,7 @@
     <Compile Include="Helpers\GioHangHelper.cs" />
     <Compile Include="Helpers\GioiHanDangNhap.cs" />
     <Compile Include="Helpers\GoogleAuthHelper.cs" />
+    <Compile Include="Helpers\FacebookAuthHelper.cs" />
     <Compile Include="Helpers\UrlHelperExtensions.cs" />
     <Compile Include="Services\EmailService.cs" />
     <Compile Include="Services\GeminiService.cs" />
@@ -417,5 +410,6 @@
     <Content Include="Views\DanhGiaAdmin\Index.cshtml" />
     <Content Include="Views\GiaoDichAdmin\Index.cshtml" />
     <Content Include="Views\SanPhamAdmin\LichSuKho.cshtml" />
+    <Content Include="Views\Home\ChinhSachBaoMat.cshtml" />
   </ItemGroup>
 </Project>

@@ -45,11 +45,19 @@
                     <div class="col-12">
                         <div class="fb-field">
                             <label>Email đăng nhập</label>
-                            <input class="fb-control" value="@Model.Email" readonly />
+                            <input class="fb-control" value="@(Model.ChuaCoEmail ? "(tài khoản Facebook chưa có email)" : Model.Email)" readonly />
                             <small class="text-muted">
                                 @if (Model.LaTaiKhoanGoogle)
                                 {
-                                    <i class="fab fa-google"></i> @:Đã liên kết với tài khoản Google. Email không thể thay đổi.
+                                    <i class="fab fa-google"></i> @:Đã liên kết với tài khoản Google.
+                                }
+                                @if (Model.LaTaiKhoanFacebook)
+                                {
+                                    <i class="fab fa-facebook"></i> @:Đã liên kết với tài khoản Facebook.
+                                }
+                                @if (Model.LaTaiKhoanGoogle || Model.LaTaiKhoanFacebook)
+                                {
+                                    @:Đăng nhập bằng nút Google/Facebook ở trang đăng nhập.
                                 }
                                 else
                                 {
@@ -61,7 +69,7 @@
                 </div>
                 <div class="d-flex flex-wrap" style="gap: 10px;">
                     <button type="submit" class="fb-btn fb-btn-grad"><i class="fas fa-save"></i> Lưu thay đổi</button>
-                    <a class="fb-btn fb-btn-soft" href="@Url.Action("DoiMatKhau")"><i class="fas fa-key"></i> @(Model.LaTaiKhoanGoogle ? "Đặt mật khẩu" : "Đổi mật khẩu")</a>
+                    <a class="fb-btn fb-btn-soft" href="@Url.Action("DoiMatKhau")"><i class="fas fa-key"></i> @(Model.LaTaiKhoanGoogle || Model.LaTaiKhoanFacebook ? "Đặt mật khẩu" : "Đổi mật khẩu")</a>
                 </div>
             }
         </section>
