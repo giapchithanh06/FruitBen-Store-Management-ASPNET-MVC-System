@@ -90,7 +90,7 @@ namespace ShopHoaQua.Controllers
                 if (taiKhoan != null)
                 {
                     model.HoTenNguoiNhan = taiKhoan.HoTen;
-                    model.Email = taiKhoan.Email;
+                    model.Email = CauHinh.LaEmailGia(taiKhoan.Email) ? null : taiKhoan.Email;
                     model.SoDienThoai = taiKhoan.SoDienThoai;
                 }
 

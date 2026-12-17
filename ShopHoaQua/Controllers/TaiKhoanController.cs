@@ -178,6 +178,98 @@ namespace ShopHoaQua.Controllers
             return VeTrangSauDangNhap(taiKhoan, returnUrl);
         }
 
+        // ===================== ĐĂNG NHẬP FACEBOOK =====================
+        // Facebook ở chế độ Live chỉ chấp nhận địa chỉ quay về https, nên callback chạy ở cổng SSL
+        // https://localhost:44300 (cùng web, cùng Session vì cookie gắn theo "localhost", không theo cổng).
+        // Đăng nhập xong thì chuyển khách về đúng địa chỉ http ban đầu.
+
+        private const string SESSION_FB_STATE = "FacebookState";
+        private const string SESSION_FB_RETURN = "FacebookReturnUrl";
+        private const string SESSION_FB_GOC = "FacebookDiaChiGoc";
+
+        // GET: /TaiKhoan/DangNhapFacebook
+        public ActionResult DangNhapFacebook(string returnUrl)
+        {
+            if (!CauHinh.CoFacebook)
+            {
+                TempData["ThongBaoLoi"] = "Đăng nhập Facebook chưa được cấu hình (Facebook_AppId / Facebook_AppSecret).";
+                return RedirectToAction("DangNhap", new { returnUrl });
+            }
+
+            var state = TaoMaNgauNhien(24);
+            Session[SESSION_FB_STATE] = state;
+            Session[SESSION_FB_RETURN] = returnUrl;
+            Session[SESSION_FB_GOC] = Request.Url.GetLeftPart(UriPartial.Authority);
+            return Redirect(FacebookAuthHelper.TaoLinkDangNhap(CauHinh.FacebookRedirectUri, state));
+        }
+
+        // GET: /TaiKhoan/FacebookCallback?code=...&state=...
+        public async Task<ActionResult> FacebookCallback(string code, string state, string error)
+        {
+            var returnUrl = Session[SESSION_FB_RETURN] as string;
+            var stateDung = Session[SESSION_FB_STATE] as string;
+            var goc = Session[SESSION_FB_GOC] as string ?? "";
+            Session.Remove(SESSION_FB_STATE);
+
+            // Quay về đúng địa chỉ (http) mà khách đã bấm nút Facebook
+            Func<string, ActionResult> veTrang = duongDan => Redirect(goc + duongDan);
+            Func<string, ActionResult> baoLoi = loi =>
+            {
+                TempData["ThongBaoLoi"] = loi;
+                return veTrang(Url.Action("DangNhap", new { returnUrl }));
+            };
+
+            if (!string.IsNullOrEmpty(error)) return baoLoi("Bạn đã huỷ đăng nhập bằng Facebook.");
+            if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(stateDung) || state != stateDung)
+                return baoLoi("Phiên đăng nhập Facebook không hợp lệ, vui lòng thử lại.");
+
+            ThongTinFacebook f;
+            try
+            {
+                f = await FacebookAuthHelper.LayThongTinAsync(code, CauHinh.FacebookRedirectUri);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Facebook login: " + ex.Message);
+                return baoLoi("Không đăng nhập được bằng Facebook. Vui lòng thử lại.");
+            }
+            if (string.IsNullOrEmpty(f.Id)) return baoLoi("Facebook không trả về thông tin tài khoản.");
+
+            // Facebook chỉ trả email đã xác nhận -> được phép liên kết với tài khoản cùng email.
+            // Tài khoản Facebook đăng ký bằng số điện thoại không có email -> tạo email giả để vẫn đăng nhập được.
+            var coEmail = !string.IsNullOrWhiteSpace(f.Email);
+            var taiKhoan = db.TaiKhoans.FirstOrDefault(t => t.FacebookId == f.Id)
+                           ?? (coEmail ? db.TaiKhoans.FirstOrDefault(t => t.Email == f.Email) : null);
+            bool moi = false;
+            if (taiKhoan == null)
+            {
+                moi = true;
+                var ten = string.IsNullOrWhiteSpace(f.HoTen) ? "Khách Facebook" : f.HoTen.Trim();
+                taiKhoan = new TaiKhoan
+                {
+                    HoTen = ten.Length > 100 ? ten.Substring(0, 100) : ten,
+                    Email = coEmail ? f.Email : "fb." + f.Id + CauHinh.DUOI_EMAIL_FACEBOOK,
+                    MatKhau = MatKhauHelper.BamMatKhau(TaoMaNgauNhien(32)),
+                    VaiTro = PhienDangNhap.VAI_TRO_KHACH_HANG,
+                    NgayDangKy = DateTime.Now
+                };
+                db.TaiKhoans.Add(taiKhoan);
+            }
+            taiKhoan.FacebookId = f.Id;
+            if (!string.IsNullOrEmpty(f.Anh) && f.Anh.Length <= 500) taiKhoan.AnhDaiDien = f.Anh;
+            db.SaveChanges();
+
+            PhienDangNhap.GhiSession(Session, taiKhoan);
+            PhienDangNhap.GhiCookieGhiNho(Response, taiKhoan);
+
+            TempData["ThongBaoThanhCong"] = moi
+                ? "Chào mừng " + taiKhoan.HoTen + "! Tài khoản FruitBen đã được tạo bằng Facebook."
+                : "Xin chào " + taiKhoan.HoTen + ", chúc bạn mua sắm vui vẻ!";
+
+            if (Url.IsLocalUrl(returnUrl)) return veTrang(returnUrl);
+            return veTrang(taiKhoan.VaiTro == PhienDangNhap.VAI_TRO_ADMIN ? Url.Action("Index", "QuanTri") : Url.Action("Index", "Home"));
+        }
+
         // ===================== ĐĂNG KÝ / ĐĂNG XUẤT =====================
 
         // GET: /TaiKhoan/DangKy
@@ -245,6 +337,8 @@ namespace ShopHoaQua.Controllers
                 Email = tk.Email,
                 SoDienThoai = tk.SoDienThoai,
                 LaTaiKhoanGoogle = !string.IsNullOrEmpty(tk.GoogleId),
+                LaTaiKhoanFacebook = !string.IsNullOrEmpty(tk.FacebookId),
+                ChuaCoEmail = CauHinh.LaEmailGia(tk.Email),
                 AnhDaiDien = tk.AnhDaiDien,
                 NgayDangKy = tk.NgayDangKy,
                 SoDon = db.DonHangs.Count(d => d.TaiKhoanId == id),
@@ -285,7 +379,7 @@ namespace ShopHoaQua.Controllers
         {
             if (TaiKhoanId == null) return YeuCauDangNhap(Url.Action("DoiMatKhau"));
             var tk = db.TaiKhoans.Find(TaiKhoanId.Value);
-            ViewBag.LaGoogle = tk != null && !string.IsNullOrEmpty(tk.GoogleId);
+            ViewBag.LaGoogle = tk != null && (!string.IsNullOrEmpty(tk.GoogleId) || !string.IsNullOrEmpty(tk.FacebookId));
             return View(new DoiMatKhauViewModel());
         }
 
@@ -297,10 +391,10 @@ namespace ShopHoaQua.Controllers
             if (TaiKhoanId == null) return YeuCauDangNhap(Url.Action("DoiMatKhau"));
             var tk = db.TaiKhoans.Find(TaiKhoanId.Value);
             if (tk == null) return DangXuat();
-            bool laGoogle = !string.IsNullOrEmpty(tk.GoogleId);
+            // Tài khoản đăng nhập bằng Google/Facebook không có mật khẩu do khách đặt -> không cần nhập mật khẩu cũ
+            bool laGoogle = !string.IsNullOrEmpty(tk.GoogleId) || !string.IsNullOrEmpty(tk.FacebookId);
             ViewBag.LaGoogle = laGoogle;
 
-            // Tài khoản Google chưa từng đặt mật khẩu thì không cần nhập mật khẩu cũ
             if (!laGoogle && !MatKhauHelper.KiemTra(model.MatKhauCu, tk.MatKhau))
                 ModelState.AddModelError("MatKhauCu", "Mật khẩu hiện tại không đúng.");
 

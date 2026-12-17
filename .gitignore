@@ -28,3 +28,7 @@ node_modules/
 # ===== OS =====
 Thumbs.db
 .DS_Store
+
+# ===== Publish profiles (may contain hosting / database passwords) =====
+*.pubxml
+*.pubxml.user

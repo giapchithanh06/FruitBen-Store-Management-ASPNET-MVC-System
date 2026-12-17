@@ -16,6 +16,7 @@ namespace ShopHoaQua.Data
         {
             // ----- TaiKhoans: đăng nhập Google, quên mật khẩu, lưu giỏ hàng -----
             "IF COL_LENGTH('TaiKhoans','GoogleId') IS NULL ALTER TABLE TaiKhoans ADD GoogleId NVARCHAR(100) NULL",
+            "IF COL_LENGTH('TaiKhoans','FacebookId') IS NULL ALTER TABLE TaiKhoans ADD FacebookId NVARCHAR(100) NULL",
             "IF COL_LENGTH('TaiKhoans','AnhDaiDien') IS NULL ALTER TABLE TaiKhoans ADD AnhDaiDien NVARCHAR(500) NULL",
             "IF COL_LENGTH('TaiKhoans','MaDatLaiMatKhau') IS NULL ALTER TABLE TaiKhoans ADD MaDatLaiMatKhau NVARCHAR(100) NULL",
             "IF COL_LENGTH('TaiKhoans','HanDatLaiMatKhau') IS NULL ALTER TABLE TaiKhoans ADD HanDatLaiMatKhau DATETIME NULL",

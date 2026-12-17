@@ -39,6 +39,10 @@ namespace ShopHoaQua.Models
         [StringLength(100)]
         public string GoogleId { get; set; }
 
+        /// <summary>ID người dùng Facebook (theo ứng dụng) khi đăng nhập bằng Facebook.</summary>
+        [StringLength(100)]
+        public string FacebookId { get; set; }
+
         [StringLength(500)]
         public string AnhDaiDien { get; set; }
 
@@ -66,6 +70,8 @@ namespace ShopHoaQua.Models
         public string SoDienThoai { get; set; }
 
         public bool LaTaiKhoanGoogle { get; set; }
+        public bool LaTaiKhoanFacebook { get; set; }
+        public bool ChuaCoEmail { get; set; }
         public bool CoMatKhau { get; set; }
         public string AnhDaiDien { get; set; }
         public DateTime NgayDangKy { get; set; }
