@@ -9,12 +9,22 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
 }
 .fb-btn-google:hover { background: #f8f9fa; color: #202124; border-color: #c6c9cc; box-shadow: 0 1px 3px rgba(60, 64, 67, .15); }
-.fb-btn-facebook {
-  background: #1877F2; color: #fff; border: 1px solid #1877F2; font-weight: 700; margin-top: 10px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+/* 2 nút Google | Facebook dưới nút Đăng nhập */
+.fb-social-chia {
+  display: flex; align-items: center; gap: 14px; margin: 22px 0 14px;
+  color: var(--fb-light); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
 }
-.fb-btn-facebook:hover { background: #166FE5; color: #fff; }
-.fb-btn-facebook i { font-size: 1.15rem; }
+.fb-social-chia::before, .fb-social-chia::after { content: ""; flex: 1; height: 1px; background: var(--fb-border); }
+.fb-social { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fb-social a {
+  display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 10px;
+  background: #fff; color: var(--fb-navy); border: 1px solid #dfe3ea; border-radius: 12px;
+  font-family: var(--fb-display); font-weight: 700; font-size: .95rem; text-decoration: none;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.fb-social a:hover { color: var(--fb-navy); border-color: var(--fb-orange); box-shadow: 0 6px 18px rgba(5, 25, 34, .08); transform: translateY(-1px); }
+.fb-social a i { color: #1877F2; font-size: 1.2rem; }
+@media (max-width: 359.98px) { .fb-social { grid-template-columns: 1fr; } }
 
 /* ---------- Trạng thái "Chờ thanh toán" ---------- */
 .fb-status.cho-tien { background: var(--fb-yellow-soft); color: #9a6b00; }
